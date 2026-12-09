@@ -1,0 +1,3690 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#090b0e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>TURBO GARAJ: MOTOR REVİZYONU</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --font-display: 'Chakra Petch', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --anim-speed: 1;
+            --swap-dur: calc(0.26s * var(--anim-speed));
+            --drop-dur: calc(0.32s * var(--anim-speed));
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: #090b0e;
+            color: #f1f5f9;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+            touch-action: manipulation;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.16) 0%, transparent 55%),
+                radial-gradient(circle at 85% 90%, rgba(14, 165, 233, 0.12) 0%, transparent 50%),
+                linear-gradient(45deg, #0e1116 25%, transparent 25%),
+                linear-gradient(-45deg, #0e1116 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #0e1116 75%),
+                linear-gradient(-45deg, transparent 75%, #0e1116 75%);
+            background-size: 100% 100%, 100% 100%, 16px 16px, 16px 16px, 16px 16px, 16px 16px;
+            background-position: 0 0, 0 0, 0 0, 0 8px, 8px -8px, -8px 0;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: var(--font-display);
+        }
+
+        .garage-panel {
+            background: linear-gradient(180deg, rgba(24, 29, 38, 0.94) 0%, rgba(14, 17, 23, 0.97) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+        }
+
+        .screen-view {
+            transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .screen-hidden {
+            display: none !important;
+            opacity: 0;
+            transform: scale(0.98);
+        }
+
+        #board-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 472px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+            border-radius: 1.25rem;
+            padding: 10px;
+            background: linear-gradient(145deg, #1b2028, #0d1015);
+            border: 2px solid #2e3643;
+            box-shadow: 
+                0 25px 60px rgba(0, 0, 0, 0.85),
+                inset 0 2px 4px rgba(255, 255, 255, 0.08),
+                0 0 0 1px rgba(0, 0, 0, 0.95);
+            transition: box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+
+        #board-wrapper.nitro-targeting {
+            border-color: #f97316;
+            box-shadow: 0 0 42px rgba(249, 115, 22, 0.75), inset 0 0 26px rgba(249, 115, 22, 0.35);
+        }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-6px, 4px) rotate(-0.8deg); }
+            30% { transform: translate(6px, -4px) rotate(0.8deg); }
+            45% { transform: translate(-4px, -3px) rotate(-0.4deg); }
+            60% { transform: translate(4px, 3px) rotate(0.4deg); }
+            75% { transform: translate(-2px, 1px) rotate(0deg); }
+        }
+        .shake-board {
+            animation: screenShake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        #grid-area {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+
+        #fx-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 35;
+        }
+
+        .grid-bg-cell {
+            position: absolute;
+            padding: 2px;
+            box-sizing: border-box;
+        }
+
+        .grid-bg-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 0.55rem;
+            background: rgba(10, 12, 16, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
+            position: relative;
+        }
+
+        .grid-bg-void {
+            width: 100%;
+            height: 100%;
+            border-radius: 0.45rem;
+            background: repeating-linear-gradient(
+                -45deg,
+                rgba(15, 18, 24, 0.4),
+                rgba(15, 18, 24, 0.4) 4px,
+                rgba(30, 36, 46, 0.3) 4px,
+                rgba(30, 36, 46, 0.3) 8px
+            );
+            border: 1px dashed rgba(100, 116, 139, 0.14);
+        }
+
+        .oil-spill-overlay {
+            position: absolute;
+            inset: 2px;
+            border-radius: 0.5rem;
+            background: radial-gradient(circle at 35% 35%, #334155 0%, #090b10 65%, #020408 100%);
+            border: 1.5px solid rgba(56, 189, 248, 0.45);
+            box-shadow: inset 0 0 10px rgba(14, 165, 233, 0.35);
+            z-index: 2;
+            pointer-events: none;
+        }
+        .oil-spill-overlay::after {
+            content: '';
+            position: absolute;
+            top: 18%;
+            left: 22%;
+            width: 34%;
+            height: 18%;
+            border-radius: 50%;
+            background: linear-gradient(90deg, rgba(168,85,247,0.5), rgba(56,189,248,0.65));
+            transform: rotate(-20deg);
+        }
+
+        .tile {
+            position: absolute;
+            padding: 3px;
+            box-sizing: border-box;
+            transition:
+                top var(--swap-dur) cubic-bezier(0.22, 1, 0.36, 1),
+                left var(--swap-dur) cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.2s ease;
+            cursor: pointer;
+            z-index: 10;
+            touch-action: none;
+            will-change: top, left, transform;
+        }
+
+        .tile.dropping {
+            transition:
+                top var(--drop-dur) cubic-bezier(0.25, 1.18, 0.48, 1),
+                left var(--swap-dur) cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .tile-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 0.68rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: linear-gradient(145deg, #262c38 0%, #151922 100%);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            box-shadow: 
+                0 4px 10px rgba(0, 0, 0, 0.65),
+                inset 0 1px 1px rgba(255, 255, 255, 0.24),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.65);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+            transform-origin: bottom center;
+        }
+
+        .tile:hover .tile-inner {
+            transform: scale(1.07);
+            border-color: rgba(255, 255, 255, 0.38);
+        }
+
+        @keyframes selectedBreathe {
+            0%, 100% {
+                transform: scale(1.09);
+                box-shadow: 0 0 0 2.5px #f59e0b, 0 0 14px rgba(245, 158, 11, 0.65);
+            }
+            50% {
+                transform: scale(1.15);
+                box-shadow: 0 0 0 3px #fbbf24, 0 0 24px rgba(251, 191, 36, 0.95);
+            }
+        }
+        .tile.selected .tile-inner {
+            border-color: #fbbf24;
+            animation: selectedBreathe 1.1s infinite ease-in-out;
+            z-index: 25;
+        }
+
+        @keyframes tileSpawnIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            70% { transform: scale(1.06); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .tile.spawning .tile-inner {
+            animation: tileSpawnIn calc(0.3s * var(--anim-speed)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes landSquash {
+            0% { transform: scale(1, 1); }
+            35% { transform: scale(1.13, 0.85); }
+            70% { transform: scale(0.95, 1.05); }
+            100% { transform: scale(1, 1); }
+        }
+        .tile.landed .tile-inner {
+            animation: landSquash calc(0.26s * var(--anim-speed)) cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes hintPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+            50% { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.9), 0 0 18px rgba(56, 189, 248, 0.65); }
+        }
+        .tile.hint-glow .tile-inner {
+            animation: hintPulse 1.05s infinite ease-in-out;
+            border-color: #38bdf8;
+        }
+
+        .obstacle-overlay {
+            position: absolute;
+            inset: -1px;
+            border-radius: 0.68rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 15;
+            pointer-events: none;
+            transition: all 0.2s ease;
+        }
+
+        .obs-rust-2 {
+            background: radial-gradient(circle at 25% 25%, rgba(180, 83, 9, 0.88), rgba(120, 40, 12, 0.94));
+            border: 2px solid #d97706;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.85);
+        }
+        .obs-rust-1 {
+            background: radial-gradient(circle at 25% 25%, rgba(180, 83, 9, 0.45), rgba(120, 40, 12, 0.55));
+            border: 1.5px dashed #f59e0b;
+        }
+
+        .obs-bolt-3 {
+            background: linear-gradient(135deg, rgba(71, 85, 105, 0.94), rgba(30, 41, 59, 0.96));
+            border: 2px solid #94a3b8;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.9);
+        }
+        .obs-bolt-2 {
+            background: linear-gradient(135deg, rgba(71, 85, 105, 0.72), rgba(30, 41, 59, 0.78));
+            border: 2px dashed #cbd5e1;
+        }
+        .obs-bolt-1 {
+            background: linear-gradient(135deg, rgba(71, 85, 105, 0.45), rgba(30, 41, 59, 0.52));
+            border: 1.5px dotted #e2e8f0;
+        }
+
+        .obs-thermal-2 {
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.22) 30%, rgba(220, 38, 38, 0.68) 100%);
+            border: 2px solid #ef4444;
+            box-shadow: inset 0 0 10px rgba(239, 68, 68, 0.85), 0 0 8px rgba(239, 68, 68, 0.5);
+        }
+        .obs-thermal-1 {
+            background: radial-gradient(circle, transparent 45%, rgba(249, 115, 22, 0.45) 100%);
+            border: 1.5px dashed #fb923c;
+        }
+
+        .obs-steel {
+            background: repeating-linear-gradient(
+                -45deg,
+                #334155,
+                #334155 5px,
+                #1e293b 5px,
+                #1e293b 10px
+            );
+            border: 2.5px solid #38bdf8;
+            box-shadow: inset 0 0 12px rgba(2, 132, 199, 0.65), 0 4px 10px rgba(0,0,0,0.9);
+        }
+
+        .obs-badge {
+            position: absolute;
+            bottom: 2px;
+            right: 3px;
+            font-family: var(--font-display);
+            font-size: 9px;
+            font-weight: 800;
+            line-height: 1;
+            padding: 1px 4px;
+            border-radius: 4px;
+            background: rgba(9, 11, 16, 0.88);
+            color: #f8fafc;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .special-twinturbo .tile-inner {
+            border: 2px solid #38bdf8;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.9), inset 0 0 10px rgba(125, 211, 252, 0.55);
+            animation: turboPulse 1.05s infinite alternate;
+        }
+        @keyframes turboPulse {
+            0% { box-shadow: 0 0 10px rgba(56, 189, 248, 0.65); }
+            100% { box-shadow: 0 0 22px rgba(14, 165, 233, 1), inset 0 0 12px rgba(224, 242, 254, 0.75); }
+        }
+
+        .special-v8bomb .tile-inner {
+            background: radial-gradient(circle, #1e1b4b 15%, #dc2626 70%, #f59e0b 100%) !important;
+            border: 2px solid #fef08a;
+            box-shadow: 0 0 22px #f97316, inset 0 0 12px #ffffff;
+            animation: v8Pulse 0.85s infinite alternate;
+        }
+        @keyframes v8Pulse {
+            0% { transform: scale(0.98); }
+            100% { transform: scale(1.06); }
+        }
+
+        @keyframes elasticBounceInvalid {
+            0% { transform: scale(1); }
+            25% { transform: scale(0.92) rotate(-5deg); }
+            55% { transform: scale(1.06) rotate(4deg); }
+            80% { transform: scale(0.98) rotate(-2deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .tile.invalid .tile-inner {
+            animation: elasticBounceInvalid calc(0.35s * var(--anim-speed)) cubic-bezier(0.22, 1, 0.36, 1);
+            border-color: #ef4444;
+        }
+
+        @keyframes popOut {
+            0% { transform: scale(1); opacity: 1; }
+            40% { transform: scale(1.36); opacity: 0.95; filter: brightness(2.1); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .tile.matched .tile-inner {
+            animation: popOut calc(0.25s * var(--anim-speed)) forwards cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes nitroIgnite {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 14px rgba(249, 115, 22, 0.75); }
+            50% { transform: scale(1.03); box-shadow: 0 0 30px rgba(239, 68, 68, 1); }
+        }
+        .nitro-ready-btn {
+            animation: nitroIgnite 0.65s infinite ease-in-out;
+        }
+
+        @keyframes toastSlideIn {
+            0% { transform: translateY(-120%) scale(0.9); opacity: 0; }
+            14% { transform: translateY(0) scale(1); opacity: 1; }
+            86% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-120%) scale(0.9); opacity: 0; }
+        }
+        .achievement-toast {
+            animation: toastSlideIn 3.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #0f172a;
+            height: 8px;
+            border-radius: 999px;
+            border: 1px solid #334155;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #f97316;
+            border: 2px solid #fff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(249, 115, 22, 0.7);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0d0f12; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative">
+
+    <canvas id="bg-sparks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+    <!-- 1. EKRAN: ANA MENÜ -->
+    <section id="screen-main-menu" class="screen-view relative z-10 min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+        <div class="garage-panel rounded-3xl max-w-xl w-full p-6 sm:p-8 border border-slate-700/70 shadow-2xl relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-red-600 via-orange-500 to-amber-400"></div>
+
+            <div class="flex flex-col items-center text-center mb-6">
+                <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-red-600 via-orange-600 to-amber-500 flex items-center justify-center shadow-2xl shadow-red-600/40 border-2 border-amber-300/40 mb-4 relative">
+                    <svg viewBox="0 0 48 48" class="w-12 h-12 text-white drop-shadow">
+                        <circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="26 8"/>
+                        <circle cx="24" cy="24" r="11" fill="none" stroke="#fef08a" stroke-width="1.5" stroke-opacity="0.6"/>
+                        <path fill="currentColor" d="M24 24l9-10 3 3-10 9z"/>
+                        <circle cx="24" cy="24" r="3.5" fill="#fef08a"/>
+                    </svg>
+                    <span class="absolute -bottom-2 px-2 py-0.5 rounded-full bg-slate-950 border border-amber-400/60 text-[10px] font-display font-bold text-amber-300 tracking-widest">
+                        TWIN-TURBO
+                    </span>
+                </div>
+
+                <h1 class="text-3xl sm:text-4xl font-display font-bold tracking-wider text-white uppercase leading-tight">
+                    TURBO GARAJ
+                </h1>
+                <div class="text-sm sm:text-base font-display font-bold tracking-[0.22em] text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-amber-300 to-red-400 uppercase mt-0.5">
+                    MOTOR REVİZYONU
+                </div>
+            </div>
+
+            <div class="bg-slate-950/75 border border-slate-800 rounded-2xl p-4 mb-6">
+                <div class="flex items-center justify-between border-b border-slate-800/90 pb-2.5 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">👨‍🔧</span>
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">USTA RÜTBESİ</div>
+                            <div id="menu-rank-title" class="text-sm font-display font-bold text-amber-400">Çırak</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">TOPLAM HP GÜCÜ</div>
+                        <div id="menu-total-hp" class="text-sm font-display font-bold text-white">0 HP</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-slate-900/80 rounded-xl p-2 border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">AÇIK BÖLÜM</div>
+                        <div id="menu-unlocked-lvl" class="text-base sm:text-lg font-display font-bold text-sky-400 mt-0.5">Bölüm 1</div>
+                    </div>
+                    <div class="bg-slate-900/80 rounded-xl p-2 border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">TOPLAM YILDIZ</div>
+                        <div id="menu-total-stars" class="text-base sm:text-lg font-display font-bold text-amber-400 mt-0.5">0 ★</div>
+                    </div>
+                    <div class="bg-slate-900/80 rounded-xl p-2 border border-slate-800/80">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">BAŞARILAR</div>
+                        <div id="menu-ach-summary" class="text-base sm:text-lg font-display font-bold text-emerald-400 mt-0.5">0 / 12</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button id="menu-btn-play" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-red-600 via-orange-600 to-amber-500 hover:brightness-110 active:scale-[0.98] text-white font-display font-bold text-lg tracking-wider uppercase shadow-xl shadow-orange-600/30 border border-amber-300/30 transition flex items-center justify-center gap-3">
+                    <span class="text-xl">🏁</span>
+                    <span id="menu-play-label">OYUNA DEVAM ET (BÖLÜM 1)</span>
+                </button>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button id="menu-btn-levels" class="py-3.5 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 active:scale-[0.98] text-sky-300 font-display font-bold text-sm tracking-wide uppercase border border-sky-500/30 transition flex items-center justify-center gap-2">
+                        <span>🗺️</span>
+                        <span>Bölüm Seç</span>
+                    </button>
+
+                    <button id="menu-btn-achievements" class="py-3.5 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 active:scale-[0.98] text-amber-300 font-display font-bold text-sm tracking-wide uppercase border border-amber-500/30 transition flex items-center justify-center gap-2">
+                        <span>🏆</span>
+                        <span>Başarılar</span>
+                    </button>
+
+                    <button id="menu-btn-settings" class="py-3.5 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 active:scale-[0.98] text-slate-200 font-display font-bold text-sm tracking-wide uppercase border border-slate-600/40 transition flex items-center justify-center gap-2">
+                        <span>⚙️</span>
+                        <span>Ayarlar</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-5 text-center text-[11px] text-slate-500">
+                İlerlemen, yıldızların ve garaj ayarların cihaz hafızasına otomatik kaydedilir.
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. EKRAN: BÖLÜM SEÇİM EKRANI -->
+    <section id="screen-level-select" class="screen-view screen-hidden relative z-10 min-h-screen flex flex-col max-w-5xl w-full mx-auto p-3 sm:p-6">
+        <div class="garage-panel rounded-2xl p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3">
+                <button id="levels-btn-back" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-display font-bold text-xs sm:text-sm uppercase border border-slate-600/50 transition flex items-center gap-1.5">
+                    <span>⬅</span>
+                    <span>Ana Menü</span>
+                </button>
+                <div>
+                    <h2 class="text-lg sm:text-xl font-display font-bold text-white uppercase">MOTOR BLOĞU HARİTASI</h2>
+                    <p class="text-xs text-slate-400">Her bölüm benzersiz motor bloğu geometrisi ve kademeli engeller sunar</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-xs font-display font-bold text-amber-300">
+                    ★ <span id="levels-star-count">0</span> Yıldız
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-500/35 text-xs font-display font-bold text-sky-300">
+                    Açık: Bölüm <span id="levels-max-unlocked">1</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="garage-panel rounded-2xl p-2.5 px-4 flex items-center justify-between gap-2 mb-4">
+            <button id="levels-prev-page" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-display font-bold uppercase text-slate-200 border border-slate-700 transition">
+                ◀ Önceki
+            </button>
+            <span id="levels-page-indicator" class="text-xs sm:text-sm font-display font-bold text-amber-300 tracking-wide">
+                BÖLÜM 1 - 15
+            </span>
+            <button id="levels-next-page" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-display font-bold uppercase text-slate-200 border border-slate-700 transition">
+                Sonraki ▶
+            </button>
+        </div>
+
+        <div id="levels-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 overflow-y-auto pb-6 flex-1"></div>
+    </section>
+
+    <!-- 3. EKRAN: AKTİF OYUN ALANI -->
+    <section id="screen-game" class="screen-view screen-hidden relative z-10 min-h-screen flex flex-col justify-between">
+        <header class="w-full max-w-5xl mx-auto pt-3 sm:pt-4 px-3 sm:px-6">
+            <div class="garage-panel rounded-2xl p-3 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5">
+                    <button id="game-btn-menu" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-600/50 transition flex items-center gap-1.5 text-xs font-display font-bold uppercase shrink-0">
+                        <span>🏠</span>
+                        <span class="hidden sm:inline">Menü</span>
+                    </button>
+
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span id="ui-stage-badge" class="text-[11px] font-display font-bold px-2 py-0.5 rounded bg-red-600/25 text-red-400 border border-red-500/40 uppercase tracking-wider shrink-0">BÖLÜM 1</span>
+                            <span id="ui-stage-name" class="text-xs sm:text-sm font-bold text-amber-300 truncate max-w-[135px] sm:max-w-[210px]">Soğuk Marş Kontrolü</span>
+                        </div>
+                        <div class="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
+                            <span id="ui-star-targets">★ 1.200 • ★★ 2.100 • ★★★ 3.000</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex-1 min-w-[170px] max-w-[260px] bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-1.5">
+                    <div class="flex items-center justify-between text-[10px] font-display font-bold mb-1">
+                        <span class="text-slate-400 flex items-center gap-1">
+                            <span id="rpm-led" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                            DEVİR SAATİ
+                        </span>
+                        <span id="ui-rpm-value" class="text-amber-300">900 RPM</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800 relative">
+                        <div class="absolute top-0 bottom-0 right-0 w-[18%] bg-red-600/35 border-l border-red-500/70"></div>
+                        <div id="ui-rpm-bar" class="h-full rounded-full transition-all duration-75 bg-gradient-to-r from-emerald-500 via-amber-400 to-red-600" style="width: 12%"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 ml-auto sm:ml-0">
+                    <button id="btn-achievements" class="px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-xs font-bold text-amber-300 border border-amber-500/35 transition flex items-center gap-1.5">
+                        <span>🏆</span>
+                        <span id="ui-ach-count" class="text-[11px] bg-amber-500/30 text-amber-100 px-1.5 py-0.2 rounded-md">0/12</span>
+                    </button>
+                    <button id="game-btn-settings" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-600/40 transition text-sm" title="Ayarlar">
+                        ⚙️
+                    </button>
+                    <button id="btn-howto" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-600/40 transition text-sm" title="Atölye Rehberi">
+                        ❓
+                    </button>
+                    <button id="btn-restart-stage-quick" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/50 active:scale-95 text-slate-300 hover:text-rose-300 border border-slate-600/40 transition text-sm" title="Bölümü Yeniden Başlat">
+                        🔄
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="w-full max-w-5xl mx-auto px-3 sm:px-6 my-auto py-2.5 flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-4 lg:gap-6">
+            <div class="w-full max-w-[472px] lg:w-80 flex flex-col gap-3">
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="garage-panel rounded-2xl p-2.5 text-center">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">DYNO GÜCÜ</div>
+                        <div id="ui-score" class="text-base sm:text-lg font-display font-bold text-white mt-0.5">0 <span class="text-xs text-amber-400">HP</span></div>
+                        <div class="flex items-center justify-center gap-1 mt-0.5 text-xs">
+                            <span id="hud-star-1" class="text-slate-600 transition-colors">★</span>
+                            <span id="hud-star-2" class="text-slate-600 transition-colors">★</span>
+                            <span id="hud-star-3" class="text-slate-600 transition-colors">★</span>
+                        </div>
+                    </div>
+                    <div class="garage-panel rounded-2xl p-2.5 text-center flex flex-col justify-center">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">KALAN HAMLE</div>
+                        <div id="ui-moves" class="text-xl sm:text-2xl font-display font-bold text-emerald-400 mt-0.5">22</div>
+                    </div>
+                    <div class="garage-panel rounded-2xl p-2.5 text-center flex flex-col justify-center">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">TURBO BASINCI</div>
+                        <div id="ui-combo" class="text-lg sm:text-xl font-display font-bold text-sky-400 mt-0.5">1.0x</div>
+                    </div>
+                </div>
+
+                <div class="garage-panel rounded-2xl p-3.5 border-orange-500/25">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-display font-bold uppercase tracking-wider text-orange-400 flex items-center gap-1.5">
+                            <span>🔥</span> NITRO (NOS) BASINCI
+                        </span>
+                        <span id="ui-nitro-pct" class="text-xs font-display font-bold text-white">%0</span>
+                    </div>
+
+                    <div id="nitro-leak-wrapper" class="hidden mb-2">
+                        <div class="flex items-center justify-between text-[10px] font-display font-bold text-rose-400 mb-0.5">
+                            <span class="animate-pulse">⚠️ BASINÇ KAÇAĞI! HEMEN ATEŞLE</span>
+                            <span id="ui-nitro-leak-sec">5.0s</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                            <div id="ui-nitro-leak-bar" class="h-full bg-rose-500 transition-all duration-75" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700/80 p-0.5 mb-2.5 shadow-inner">
+                        <div id="ui-nitro-bar" class="h-full rounded-full transition-all duration-200 bg-gradient-to-r from-amber-500 via-orange-500 to-red-600" style="width: 0%"></div>
+                    </div>
+
+                    <button id="btn-fire-nitro" disabled class="w-full py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm tracking-wide uppercase transition flex items-center justify-center gap-2 bg-slate-800/90 text-slate-500 border border-slate-700/60 cursor-not-allowed">
+                        <span>🚀</span>
+                        <span id="btn-nitro-label">NİTRO DOLDURULUYOR...</span>
+                    </button>
+
+                    <div class="flex items-center justify-between mt-1.5 text-[10px] text-slate-400">
+                        <span id="ui-nitro-req-info">Dolum Eşiği: 120 Enerji</span>
+                        <span id="ui-nitro-window-info">Basınç Süresi: 6.0 sn</span>
+                    </div>
+
+                    <p id="ui-nitro-hint" class="hidden text-[11px] text-amber-300 text-center mt-1.5 font-semibold animate-pulse">
+                        🎯 Patlatmak istediğin satır/sütun kesişimine dokun!
+                    </p>
+                </div>
+
+                <div class="garage-panel rounded-2xl p-3.5 flex-1 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-display font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                                <span>📋</span> REVİZYON GÖREVLERİ
+                            </span>
+                            <span id="ui-difficulty-tag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-700">
+                                8x8 Standart
+                            </span>
+                        </div>
+                        <div id="ui-missions-list" class="space-y-2"></div>
+                    </div>
+
+                    <div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                        <span id="ui-status-msg" class="truncate">Parçaları eşleştirerek motoru devirlendir!</span>
+                        <span class="text-slate-500 shrink-0 ml-2">Rekor: <strong id="ui-highscore" class="text-slate-300">0</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full max-w-[472px] flex flex-col items-center justify-center">
+                <div id="board-wrapper">
+                    <div id="grid-area"></div>
+                    <canvas id="fx-canvas"></canvas>
+
+                    <div id="nitro-timing-overlay" class="hidden absolute inset-0 bg-slate-950/88 backdrop-blur-sm rounded-2xl z-40 flex flex-col items-center justify-center p-5 text-center">
+                        <div class="text-xs font-display font-bold uppercase tracking-widest text-orange-400 mb-1 animate-pulse">
+                            🔥 DEVİR KESİCİ ZAMANLAMASI 🔥
+                        </div>
+                        <h3 class="text-xl sm:text-2xl font-display font-bold text-white mb-1">KIRMIZI BÖLGEDE ATEŞLE!</h3>
+                        <p class="text-xs text-slate-300 mb-5 max-w-xs">
+                            Kırmızı kesici bölgesinde yakalarsan <strong class="text-amber-300">3x3 + Tam Satır & Sütun Süper Alev Patlaması</strong> iner!
+                        </p>
+
+                        <div class="w-full max-w-xs bg-slate-900 border-2 border-slate-700 rounded-2xl p-3 mb-5 shadow-2xl">
+                            <div class="relative w-full h-8 bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                                <div id="timing-sweet-spot" class="absolute top-0 bottom-0 bg-gradient-to-r from-red-600 via-orange-500 to-red-600 border-x-2 border-amber-300 shadow-[0_0_15px_rgba(239,68,68,0.9)]" style="left: 38%; width: 24%;"></div>
+                                <div id="timing-needle" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_12px_#ffffff]" style="left: 0%;"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] font-display font-bold text-slate-400 mt-1.5 px-1">
+                                <span>3000 RPM</span>
+                                <span class="text-red-400">7500 KESİCİ</span>
+                                <span>8500 RPM</span>
+                            </div>
+                        </div>
+
+                        <button id="btn-timing-lock" class="w-full max-w-xs py-4 px-6 rounded-2xl bg-gradient-to-r from-red-600 via-orange-600 to-amber-500 active:scale-95 text-white font-display font-bold text-lg uppercase tracking-wider shadow-xl shadow-red-600/40 border border-amber-300/40">
+                            💥 ŞİMDİ ATEŞLE!
+                        </button>
+                    </div>
+
+                    <div id="board-overlay" class="hidden absolute inset-0 bg-slate-950/92 backdrop-blur-md rounded-2xl z-40 flex flex-col items-center justify-center p-6 text-center">
+                        <div id="overlay-icon" class="text-5xl mb-1">🏆</div>
+                        <div id="overlay-stars" class="flex items-center justify-center gap-2 text-3xl my-1">
+                            <span>★</span><span>★</span><span>★</span>
+                        </div>
+                        <div id="overlay-subtitle" class="text-xs font-display font-bold uppercase tracking-widest text-amber-400 mb-1">BÖLÜM 1 TAMAMLANDI</div>
+                        <h2 id="overlay-title" class="text-2xl sm:text-3xl font-display font-bold text-white mb-2">MOTOR REVİZYONU BAŞARILI!</h2>
+                        <p id="overlay-desc" class="text-sm text-slate-300 mb-5 max-w-xs">Dyno Testi Sonucu: 4.250 HP</p>
+                        <div class="flex flex-wrap items-center justify-center gap-2.5 w-full">
+                            <button id="overlay-btn-menu" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-display font-bold text-xs uppercase border border-slate-600 transition">
+                                ANA MENÜ
+                            </button>
+                            <button id="overlay-btn-primary" class="px-5 py-3 rounded-xl bg-gradient-to-r from-red-600 via-orange-600 to-amber-500 hover:brightness-110 text-white font-display font-bold text-xs sm:text-sm tracking-wide uppercase shadow-lg shadow-orange-600/30 active:scale-95 transition">
+                                SONRAKİ BÖLÜME GEÇ ➔
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="w-full text-center py-2 px-4 text-[11px] text-slate-500">
+            4'lü Eşleşme: <span class="text-sky-400 font-semibold">Çift Turbo (Satır/Sütun Alevi)</span> • 5'li veya L/T Eşleşme: <span class="text-amber-400 font-semibold">V8 Blok Bombası (3x3 Patlama)</span>
+        </footer>
+    </section>
+
+    <!-- AYARLAR MODALI -->
+    <div id="modal-settings" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="garage-panel rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-700 flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">⚙️</span>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-display font-bold text-white uppercase">GARAJ AYARLARI</h3>
+                        <p class="text-xs text-slate-400">Motor akustiği, efektler ve ilerleme yönetimi</p>
+                    </div>
+                </div>
+                <button id="btn-close-settings" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">✕</button>
+            </div>
+
+            <div class="my-4 space-y-3.5 overflow-y-auto pr-1 text-sm">
+                <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="font-bold text-white flex items-center gap-1.5"><span>🏎️</span> Arka Plan Motor Rölanti Sesi</div>
+                        <span id="set-engine-vol-label" class="text-xs font-display font-bold text-amber-400">%75</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-2">Atölyede sürekli çalışan dereceli eksantrik rölanti sesi</p>
+                    <input id="set-engine-volume" type="range" min="0" max="100" value="75" class="w-full">
+                </div>
+
+                <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="font-bold text-white flex items-center gap-1.5"><span>🔊</span> Efekt Sesleri (SFX)</div>
+                        <span id="set-sfx-vol-label" class="text-xs font-display font-bold text-sky-400">%80</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-2">Parça değişimi, engel kırılması ve turbo blow-off</p>
+                    <input id="set-sfx-volume" type="range" min="0" max="100" value="80" class="w-full">
+                </div>
+
+                <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="font-bold text-white flex items-center gap-1.5"><span>📳</span> Ekran Sarsıntısı</div>
+                        <div class="text-xs text-slate-400">Egzoz patlaması ve V8 bombasında darbe titreşimi</div>
+                    </div>
+                    <button id="set-shake-toggle" class="px-3 py-1.5 rounded-xl font-display font-bold text-xs uppercase bg-emerald-600 text-white transition">
+                        AÇIK
+                    </button>
+                </div>
+
+                <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="font-bold text-white flex items-center gap-1.5"><span>⚡</span> Animasyon Hızı</div>
+                        <div class="text-xs text-slate-400">Taş düşüş ve eşleşme geçiş süresi</div>
+                    </div>
+                    <button id="set-speed-toggle" class="px-3 py-1.5 rounded-xl font-display font-bold text-xs uppercase bg-sky-600 text-white transition">
+                        NORMAL
+                    </button>
+                </div>
+
+                <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="font-bold text-white flex items-center gap-1.5"><span>✨</span> Parçacık Efektleri</div>
+                        <div class="text-xs text-slate-400">Kaynak kıvılcımları, şok dalgası ve egzoz alevleri</div>
+                    </div>
+                    <button id="set-particles-toggle" class="px-3 py-1.5 rounded-xl font-display font-bold text-xs uppercase bg-amber-600 text-white transition">
+                        YÜKSEK
+                    </button>
+                </div>
+
+                <div class="bg-rose-950/25 border border-rose-500/30 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="font-bold text-rose-300 flex items-center gap-1.5"><span>⚠️</span> İlerlemeyi Sıfırla</div>
+                        <div class="text-xs text-slate-400">Tüm bölümleri, yıldızları ve rozetleri siler</div>
+                    </div>
+                    <button id="set-reset-save" class="px-3 py-2 rounded-xl font-display font-bold text-xs uppercase bg-rose-700 hover:bg-rose-600 text-white transition shrink-0">
+                        SIFIRLA
+                    </button>
+                </div>
+            </div>
+
+            <button id="btn-settings-done" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 text-white font-display font-bold uppercase tracking-wide transition">
+                KAYDET VE KAPAT
+            </button>
+        </div>
+    </div>
+
+    <!-- BAŞARILAR MODALI -->
+    <div id="modal-achievements" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="garage-panel rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-amber-500/30 flex flex-col max-h-[85vh]">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🏆</span>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-display font-bold text-white uppercase">GARAJ BAŞARILARI (12 ROZET)</h3>
+                        <p class="text-xs text-slate-400">Kalıcı mekaniker başarıların ve kariyer istatistiklerin</p>
+                    </div>
+                </div>
+                <button id="btn-close-ach" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">✕</button>
+            </div>
+
+            <div id="achievements-grid" class="my-4 overflow-y-auto pr-1 space-y-2.5 flex-1"></div>
+
+            <button id="btn-ach-ok" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-display font-bold uppercase tracking-wide transition">
+                GARAJA DÖN
+            </button>
+        </div>
+    </div>
+
+    <!-- ATÖLYE REHBERİ MODALI -->
+    <div id="modal-info" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="garage-panel rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-700 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xl font-display font-bold text-white uppercase flex items-center gap-2">
+                    <span>🔧</span> ATÖLYE & ENGEL REHBERİ
+                </h3>
+                <button id="btn-close-info" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">✕</button>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed">
+                <p>• <strong>4'lü Eşleşme (Çift Turbo 💨):</strong> Bulunduğu satır veya sütunu egzoz aleviyle boydan boya temizler.</p>
+                <p>• <strong>5'li veya L/T Eşleşme (V8 Blok Bombası 💥):</strong> Çevresindeki <strong>3x3</strong> alanı havaya uçurur.</p>
+                <p>• <strong>Nitro & Kesici Zamanlaması:</strong> Nitro %100 olduğunda basınç kaçmadan ateşleye bas! Açılan 1.8 sn'lik ibreyi <strong>kırmızı kesici bölgesinde</strong> yakalarsan <strong>3x3 + Tam Satır & Sütun Süper Patlaması</strong> iner.</p>
+                <div class="pt-2 border-t border-slate-800 space-y-1.5 text-xs">
+                    <div class="font-bold text-amber-400 uppercase">Çok Kademeli Motor Engelleri:</div>
+                    <p>🛢️ <strong>Yağ Lekesi (1 Kademe):</strong> Üzerindeki taş eşleşince temizlenir.</p>
+                    <p>⛓️ <strong>Pas & Kurum (2 Kademe):</strong> Komşu eşleşmelerle 2 vuruşta kırılır.</p>
+                    <p>🔩 <strong>Saplama Cıvata (3 Kademe):</strong> Komşu eşleşmelerle 3 aşamada sökülür.</p>
+                    <p>🔥 <strong>Termal Kilit (2 Kademe):</strong> İçindeki parçayı eşleştirerek veya patlamayla 2 aşamada soğut.</p>
+                    <p>🛡️ <strong>Çelik Supap Kapağı (Zırh):</strong> Sadece 4'lü/5'li özel patlamalar veya Nitro aleviyle kırılır!</p>
+                </div>
+            </div>
+            <button id="btn-info-ok" class="mt-5 w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-display font-bold uppercase tracking-wide transition">
+                ANLADIM
+            </button>
+        </div>
+    </div>
+
+    <script>
+        class RealisticEngineAudio {
+            constructor() {
+                this.ctx = null;
+                this.running = false;
+                this.currentRPM = 900;
+                this.targetRPM = 900;
+                this.inLimiter = false;
+                this.limiterTimer = 0;
+
+                this.masterEngineGain = null;
+                this.oscPrimary = null;
+                this.oscSub = null;
+                this.camLfo = null;
+                this.camLfoGain = null;
+                this.engineFilter = null;
+                this.turboOsc = null;
+                this.turboGain = null;
+                this.limiterGate = null;
+
+                this.rpmLoopId = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            getEngineVol() {
+                return (saveData.settings.engineVolume / 100);
+            }
+
+            getSfxVol() {
+                return (saveData.settings.sfxVolume / 100);
+            }
+
+            startEngine() {
+                this.init();
+                if (this.running) {
+                    this.updateVolume();
+                    return;
+                }
+
+                const now = this.ctx.currentTime;
+                this.masterEngineGain = this.ctx.createGain();
+                this.masterEngineGain.gain.setValueAtTime(this.getEngineVol() * 0.22, now);
+
+                this.oscPrimary = this.ctx.createOscillator();
+                this.oscPrimary.type = 'sawtooth';
+                this.oscPrimary.frequency.setValueAtTime(34, now);
+
+                this.oscSub = this.ctx.createOscillator();
+                this.oscSub.type = 'triangle';
+                this.oscSub.frequency.setValueAtTime(17, now);
+
+                this.camLfo = this.ctx.createOscillator();
+                this.camLfo.type = 'sine';
+                this.camLfo.frequency.setValueAtTime(6.8, now);
+                this.camLfoGain = this.ctx.createGain();
+                this.camLfoGain.gain.setValueAtTime(5.5, now);
+
+                this.engineFilter = this.ctx.createBiquadFilter();
+                this.engineFilter.type = 'lowpass';
+                this.engineFilter.frequency.setValueAtTime(125, now);
+                this.engineFilter.Q.setValueAtTime(3.2, now);
+
+                this.limiterGate = this.ctx.createGain();
+                this.limiterGate.gain.setValueAtTime(1.0, now);
+
+                this.turboOsc = this.ctx.createOscillator();
+                this.turboOsc.type = 'sine';
+                this.turboOsc.frequency.setValueAtTime(1400, now);
+                this.turboGain = this.ctx.createGain();
+                this.turboGain.gain.setValueAtTime(0.0, now);
+
+                this.camLfo.connect(this.camLfoGain);
+                this.camLfoGain.connect(this.oscPrimary.frequency);
+
+                this.oscPrimary.connect(this.engineFilter);
+                this.oscSub.connect(this.engineFilter);
+                this.engineFilter.connect(this.limiterGate);
+                this.limiterGate.connect(this.masterEngineGain);
+
+                this.turboOsc.connect(this.turboGain);
+                this.turboGain.connect(this.masterEngineGain);
+
+                this.masterEngineGain.connect(this.ctx.destination);
+
+                this.oscPrimary.start(now);
+                this.oscSub.start(now);
+                this.camLfo.start(now);
+                this.turboOsc.start(now);
+
+                this.running = true;
+                this.startRpmLoop();
+            }
+
+            stopEngine() {
+                if (!this.running) return;
+                try {
+                    this.oscPrimary.stop();
+                    this.oscSub.stop();
+                    this.camLfo.stop();
+                    this.turboOsc.stop();
+                } catch (e) {}
+                this.running = false;
+                if (this.rpmLoopId) {
+                    cancelAnimationFrame(this.rpmLoopId);
+                    this.rpmLoopId = null;
+                }
+            }
+
+            updateVolume() {
+                if (!this.running || !this.masterEngineGain) return;
+                const now = this.ctx.currentTime;
+                this.masterEngineGain.gain.setTargetAtTime(this.getEngineVol() * 0.22, now, 0.05);
+            }
+
+            revEngine(rpmBoost, triggerLimiter = false) {
+                this.init();
+                if (!this.running) this.startEngine();
+
+                this.targetRPM = Math.min(7800, Math.max(this.targetRPM, 950) + rpmBoost);
+                if (triggerLimiter || this.targetRPM >= 7350) {
+                    this.targetRPM = 7650;
+                    this.inLimiter = true;
+                    this.limiterTimer = 42;
+                }
+            }
+
+            startRpmLoop() {
+                let tick = 0;
+                const update = () => {
+                    if (!this.running) return;
+                    tick++;
+
+                    if (this.inLimiter) {
+                        this.limiterTimer--;
+                        if (this.limiterTimer <= 0) {
+                            this.inLimiter = false;
+                            this.playExhaustPopAndBang(2);
+                            this.playTurboBlowoff(true);
+                        }
+                    } else {
+                        this.targetRPM = Math.max(900, this.targetRPM - 24);
+                    }
+
+                    this.currentRPM += (this.targetRPM - this.currentRPM) * 0.14;
+
+                    if (this.ctx && this.oscPrimary) {
+                        const now = this.ctx.currentTime;
+                        const rpmRatio = (this.currentRPM - 900) / (7700 - 900);
+                        const baseFreq = 32 + rpmRatio * 155;
+
+                        this.oscPrimary.frequency.setTargetAtTime(baseFreq, now, 0.03);
+                        this.oscSub.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.03);
+                        this.engineFilter.frequency.setTargetAtTime(115 + rpmRatio * 950, now, 0.04);
+
+                        this.camLfoGain.gain.setTargetAtTime(Math.max(0.4, 5.8 * (1 - rpmRatio * 1.4)), now, 0.05);
+
+                        const turboVol = rpmRatio > 0.32 ? (rpmRatio - 0.32) * 0.14 : 0;
+                        this.turboOsc.frequency.setTargetAtTime(1500 + rpmRatio * 2900, now, 0.04);
+                        this.turboGain.gain.setTargetAtTime(turboVol, now, 0.05);
+
+                        if (this.inLimiter) {
+                            const cut = (Math.floor(tick / 3) % 2 === 0) ? 1.0 : 0.08;
+                            this.limiterGate.gain.setValueAtTime(cut, now);
+                        } else {
+                            this.limiterGate.gain.setTargetAtTime(1.0, now, 0.02);
+                        }
+                    }
+
+                    const rpmEl = document.getElementById('ui-rpm-value');
+                    const rpmBar = document.getElementById('ui-rpm-bar');
+                    const rpmLed = document.getElementById('rpm-led');
+                    if (rpmEl && rpmBar) {
+                        const displayRpm = Math.round(this.currentRPM);
+                        const pct = Math.min(100, Math.max(10, ((displayRpm - 800) / 7000) * 100));
+                        rpmEl.textContent = `${displayRpm} RPM`;
+                        rpmBar.style.width = `${pct}%`;
+
+                        if (this.inLimiter || displayRpm >= 7000) {
+                            rpmEl.className = 'text-rose-500 animate-pulse';
+                            if (rpmLed) rpmLed.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping inline-block';
+                        } else if (displayRpm >= 4200) {
+                            rpmEl.className = 'text-amber-300';
+                            if (rpmLed) rpmLed.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+                        } else {
+                            rpmEl.className = 'text-emerald-400';
+                            if (rpmLed) rpmLed.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+                        }
+                    }
+
+                    this.rpmLoopId = requestAnimationFrame(update);
+                };
+                this.rpmLoopId = requestAnimationFrame(update);
+            }
+
+            playExhaustPopAndBang(burstCount = 2) {
+                const vol = this.getEngineVol();
+                if (vol <= 0) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                for (let b = 0; b < burstCount; b++) {
+                    const offset = b * 0.11 + Math.random() * 0.03;
+                    const len = Math.floor(this.ctx.sampleRate * 0.16);
+                    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.035));
+                    }
+
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = buf;
+
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'lowpass';
+                    bp.frequency.setValueAtTime(520, now + offset);
+                    bp.frequency.exponentialRampToValueAtTime(95, now + offset + 0.15);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.45 * vol, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.16);
+
+                    src.connect(bp);
+                    bp.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    src.start(now + offset);
+                }
+            }
+
+            playTurboBlowoff(stututu = false) {
+                const vol = Math.max(this.getEngineVol(), this.getSfxVol());
+                if (vol <= 0) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                const chirps = stututu ? [0, 0.075, 0.145, 0.21] : [0];
+                chirps.forEach((offset, idx) => {
+                    const len = Math.floor(this.ctx.sampleRate * 0.12);
+                    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.04));
+                    }
+
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = buf;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(2600 - idx * 240, now + offset);
+                    filter.Q.setValueAtTime(3.5, now + offset);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime((0.26 - idx * 0.04) * vol, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+
+                    src.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    src.start(now + offset);
+                });
+            }
+
+            playSuperNitroRoar() {
+                this.revEngine(6800, true);
+                this.playExhaustPopAndBang(4);
+                this.playTurboBlowoff(true);
+            }
+
+            playSwap() {
+                const vol = this.getSfxVol();
+                if (vol <= 0) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(290, now);
+                osc.frequency.exponentialRampToValueAtTime(560, now + 0.08);
+                gain.gain.setValueAtTime(0.16 * vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.09);
+            }
+
+            playInvalid() {
+                const vol = this.getSfxVol();
+                if (vol <= 0) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(145, now);
+                osc.frequency.linearRampToValueAtTime(88, now + 0.16);
+                gain.gain.setValueAtTime(0.15 * vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.17);
+            }
+
+            playMatch(combo = 1) {
+                const vol = this.getSfxVol();
+                if (vol > 0) {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const base = 460 + Math.min(combo - 1, 8) * 75;
+
+                    [base, base * 1.5].forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = idx === 0 ? 'triangle' : 'sine';
+                        osc.frequency.setValueAtTime(freq, now);
+                        osc.frequency.exponentialRampToValueAtTime(freq * 1.16, now + 0.18);
+                        gain.gain.setValueAtTime((idx === 0 ? 0.18 : 0.1) * vol, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.2);
+                    });
+                }
+            }
+
+            playObstacleBreak() {
+                const vol = this.getSfxVol();
+                if (vol <= 0) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(205, now);
+                osc.frequency.exponentialRampToValueAtTime(68, now + 0.14);
+                gain.gain.setValueAtTime(0.14 * vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+
+            playStageClear() {
+                const vol = this.getSfxVol();
+                if (vol <= 0) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [330, 440, 554.37, 659.25, 880];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+                    gain.gain.setValueAtTime(0.13 * vol, now + idx * 0.07);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.28);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.07);
+                    osc.stop(now + idx * 0.07 + 0.28);
+                });
+            }
+        }
+
+        const sound = new RealisticEngineAudio();
+
+        class FXCanvasEngine {
+            constructor() {
+                this.boardCanvas = document.getElementById('fx-canvas');
+                this.boardCtx = this.boardCanvas ? this.boardCanvas.getContext('2d') : null;
+                this.bgCanvas = document.getElementById('bg-sparks-canvas');
+                this.bgCtx = this.bgCanvas ? this.bgCanvas.getContext('2d') : null;
+
+                this.particles = [];
+                this.rings = [];
+                this.beams = [];
+                this.popups = [];
+                this.bgSparks = [];
+
+                this.rows = 8;
+                this.cols = 8;
+
+                this.initBgSparks();
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+
+            setGridDimensions(rows, cols) {
+                this.rows = rows;
+                this.cols = cols;
+            }
+
+            resize() {
+                if (this.boardCanvas && this.boardCanvas.parentElement) {
+                    const rect = this.boardCanvas.parentElement.getBoundingClientRect();
+                    this.boardCanvas.width = rect.width || 450;
+                    this.boardCanvas.height = rect.height || 450;
+                }
+                if (this.bgCanvas) {
+                    this.bgCanvas.width = window.innerWidth;
+                    this.bgCanvas.height = window.innerHeight;
+                }
+            }
+
+            initBgSparks() {
+                for (let i = 0; i < 28; i++) {
+                    this.bgSparks.push({
+                        x: Math.random() * window.innerWidth,
+                        y: Math.random() * window.innerHeight,
+                        vx: (Math.random() - 0.5) * 0.45,
+                        vy: -0.35 - Math.random() * 0.75,
+                        size: 1 + Math.random() * 2.2,
+                        alpha: 0.15 + Math.random() * 0.45,
+                        color: Math.random() > 0.35 ? '#f97316' : '#fbbf24'
+                    });
+                }
+            }
+
+            gridToPx(r, c) {
+                const w = this.boardCanvas.width || 450;
+                const h = this.boardCanvas.height || 450;
+                return {
+                    x: ((c + 0.5) / this.cols) * w,
+                    y: ((r + 0.5) / this.rows) * h
+                };
+            }
+
+            spawnSparks(r, c, color = '#f97316', count = 10) {
+                const mult = saveData.settings.particlesHigh ? 1 : 0.4;
+                const finalCount = Math.max(2, Math.round(count * mult));
+                const { x, y } = this.gridToPx(r, c);
+
+                for (let i = 0; i < finalCount; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 1.8 + Math.random() * 4.5;
+                    this.particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 1.2,
+                        gravity: 0.18,
+                        size: 2 + Math.random() * 2.6,
+                        color,
+                        alpha: 1,
+                        decay: 0.025 + Math.random() * 0.02,
+                        type: 'spark'
+                    });
+                }
+            }
+
+            spawnOilSplash(r, c) {
+                const mult = saveData.settings.particlesHigh ? 1 : 0.4;
+                const { x, y } = this.gridToPx(r, c);
+                for (let i = 0; i < Math.round(9 * mult); i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 1.2 + Math.random() * 3.2;
+                    this.particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 0.8,
+                        gravity: 0.22,
+                        size: 3 + Math.random() * 3.5,
+                        color: i % 2 === 0 ? '#0f172a' : '#38bdf8',
+                        alpha: 0.95,
+                        decay: 0.024,
+                        type: 'droplet'
+                    });
+                }
+            }
+
+            spawnShockwave(r, c, color = '#f59e0b', scale = 1) {
+                const { x, y } = this.gridToPx(r, c);
+                this.rings.push({
+                    x, y,
+                    radius: 8,
+                    maxRadius: (this.boardCanvas.width || 450) * 0.34 * scale,
+                    color,
+                    alpha: 0.95,
+                    lineWidth: 5 * scale
+                });
+            }
+
+            spawnExhaustWave(index, isHorizontal, isSuper = false) {
+                const w = this.boardCanvas.width || 450;
+                const h = this.boardCanvas.height || 450;
+                this.beams.push({
+                    index,
+                    isHorizontal,
+                    isSuper,
+                    total: isHorizontal ? this.rows : this.cols,
+                    w,
+                    h,
+                    alpha: 1,
+                    progress: 0
+                });
+            }
+
+            spawnFloatingPopup(r, c, text, color = '#ffffff', isBig = false) {
+                const { x, y } = this.gridToPx(r, c);
+                this.popups.push({
+                    x: Math.max(65, Math.min((this.boardCanvas.width || 450) - 65, x)),
+                    y,
+                    vy: -1.35,
+                    text,
+                    color,
+                    alpha: 1,
+                    scale: isBig ? 1.15 : 0.95,
+                    life: 1.0
+                });
+            }
+
+            updateAndRender() {
+                if (this.bgCtx && this.bgCanvas) {
+                    const bw = this.bgCanvas.width;
+                    const bh = this.bgCanvas.height;
+                    this.bgCtx.clearRect(0, 0, bw, bh);
+
+                    if (saveData.settings.particlesHigh) {
+                        this.bgSparks.forEach(s => {
+                            s.x += s.vx;
+                            s.y += s.vy;
+                            if (s.y < -10) { s.y = bh + 10; s.x = Math.random() * bw; }
+                            if (s.x < 0) s.x = bw;
+                            if (s.x > bw) s.x = 0;
+
+                            this.bgCtx.save();
+                            this.bgCtx.globalAlpha = s.alpha;
+                            this.bgCtx.fillStyle = s.color;
+                            this.bgCtx.shadowBlur = 8;
+                            this.bgCtx.shadowColor = s.color;
+                            this.bgCtx.beginPath();
+                            this.bgCtx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                            this.bgCtx.fill();
+                            this.bgCtx.restore();
+                        });
+                    }
+                }
+
+                if (this.boardCtx && this.boardCanvas) {
+                    const w = this.boardCanvas.width;
+                    const h = this.boardCanvas.height;
+                    this.boardCtx.clearRect(0, 0, w, h);
+
+                    for (let i = this.beams.length - 1; i >= 0; i--) {
+                        const b = this.beams[i];
+                        b.progress += 0.06;
+                        b.alpha = Math.max(0, 1 - b.progress);
+
+                        this.boardCtx.save();
+                        this.boardCtx.globalAlpha = b.alpha;
+                        const cellSize = (b.isHorizontal ? h : w) / b.total;
+                        const mult = b.isSuper ? 1.35 : 0.72;
+                        const thickness = cellSize * mult;
+                        const pos = (b.index + 0.5) * cellSize - thickness * 0.5;
+
+                        const grad = b.isHorizontal
+                            ? this.boardCtx.createLinearGradient(0, pos, w, pos)
+                            : this.boardCtx.createLinearGradient(pos, 0, pos, h);
+                        grad.addColorStop(0, '#dc2626');
+                        grad.addColorStop(0.35, '#f97316');
+                        grad.addColorStop(0.5, '#fef08a');
+                        grad.addColorStop(0.65, '#38bdf8');
+                        grad.addColorStop(1, '#dc2626');
+
+                        this.boardCtx.fillStyle = grad;
+                        this.boardCtx.shadowBlur = b.isSuper ? 30 : 20;
+                        this.boardCtx.shadowColor = '#f97316';
+
+                        if (b.isHorizontal) {
+                            this.boardCtx.fillRect(0, pos, w * Math.min(1, b.progress * 2.2), thickness);
+                        } else {
+                            this.boardCtx.fillRect(pos, 0, thickness, h * Math.min(1, b.progress * 2.2));
+                        }
+                        this.boardCtx.restore();
+
+                        if (b.alpha <= 0) this.beams.splice(i, 1);
+                    }
+
+                    for (let i = this.rings.length - 1; i >= 0; i--) {
+                        const r = this.rings[i];
+                        r.radius += (r.maxRadius - r.radius) * 0.14;
+                        r.alpha -= 0.032;
+                        r.lineWidth = Math.max(1, r.lineWidth * 0.95);
+
+                        this.boardCtx.save();
+                        this.boardCtx.globalAlpha = Math.max(0, r.alpha);
+                        this.boardCtx.strokeStyle = r.color;
+                        this.boardCtx.lineWidth = r.lineWidth;
+                        this.boardCtx.shadowBlur = 14;
+                        this.boardCtx.shadowColor = r.color;
+                        this.boardCtx.beginPath();
+                        this.boardCtx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+                        this.boardCtx.stroke();
+                        this.boardCtx.restore();
+
+                        if (r.alpha <= 0) this.rings.splice(i, 1);
+                    }
+
+                    for (let i = this.particles.length - 1; i >= 0; i--) {
+                        const p = this.particles[i];
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += p.gravity;
+                        p.alpha -= p.decay;
+
+                        this.boardCtx.save();
+                        this.boardCtx.globalAlpha = Math.max(0, p.alpha);
+                        this.boardCtx.fillStyle = p.color;
+                        if (p.type === 'spark') {
+                            this.boardCtx.shadowBlur = 8;
+                            this.boardCtx.shadowColor = p.color;
+                            this.boardCtx.beginPath();
+                            this.boardCtx.moveTo(p.x, p.y);
+                            this.boardCtx.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2);
+                            this.boardCtx.strokeStyle = p.color;
+                            this.boardCtx.lineWidth = p.size;
+                            this.boardCtx.stroke();
+                        } else {
+                            this.boardCtx.beginPath();
+                            this.boardCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                            this.boardCtx.fill();
+                        }
+                        this.boardCtx.restore();
+
+                        if (p.alpha <= 0) this.particles.splice(i, 1);
+                    }
+
+                    for (let i = this.popups.length - 1; i >= 0; i--) {
+                        const pop = this.popups[i];
+                        pop.y += pop.vy;
+                        pop.vy *= 0.97;
+                        pop.life -= 0.018;
+                        pop.alpha = Math.min(1, pop.life * 1.6);
+
+                        this.boardCtx.save();
+                        this.boardCtx.globalAlpha = Math.max(0, pop.alpha);
+                        this.boardCtx.font = `700 ${Math.round(15 * pop.scale)}px "Chakra Petch", sans-serif`;
+                        this.boardCtx.textAlign = 'center';
+                        this.boardCtx.lineWidth = 4;
+                        this.boardCtx.strokeStyle = 'rgba(9, 11, 16, 0.92)';
+                        this.boardCtx.strokeText(pop.text, pop.x, pop.y);
+                        this.boardCtx.fillStyle = pop.color;
+                        this.boardCtx.fillText(pop.text, pop.x, pop.y);
+                        this.boardCtx.restore();
+
+                        if (pop.life <= 0) this.popups.splice(i, 1);
+                    }
+                }
+
+                requestAnimationFrame(() => this.updateAndRender());
+            }
+        }
+
+        let fxEngine = null;
+
+        const MOTOR_PARTS = [
+            {
+                id: 0,
+                key: 'turbo',
+                name: 'Salyangoz Turbo',
+                plural: 'Turbo',
+                accent: '#38bdf8',
+                svg: `
+                <svg viewBox="0 0 40 40" class="w-4/5 h-4/5 drop-shadow-md">
+                    <defs>
+                        <radialGradient id="turboShell" cx="40%" cy="35%" r="65%">
+                            <stop offset="0%" stop-color="#f8fafc"/>
+                            <stop offset="45%" stop-color="#94a3b8"/>
+                            <stop offset="100%" stop-color="#334155"/>
+                        </radialGradient>
+                        <linearGradient id="anodizedBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#1d4ed8"/>
+                        </linearGradient>
+                    </defs>
+                    <path fill="url(#turboShell)" d="M19 6C10.7 6 4 12.7 4 21s6.7 15 15 15c6.9 0 12.7-4.6 14.4-11H36v-9H22.5C21.5 10.3 20.4 6 19 6z"/>
+                    <circle cx="18" cy="21" r="9.5" fill="#0f172a" stroke="url(#anodizedBlue)" stroke-width="2.5"/>
+                    <path stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round" d="M18 13v16M10 21h16M12.5 15.5l11 11M23.5 15.5l-11 11"/>
+                    <circle cx="18" cy="21" r="3" fill="url(#anodizedBlue)" stroke="#fff" stroke-width="1"/>
+                </svg>`
+            },
+            {
+                id: 1,
+                key: 'piston',
+                name: 'Dövme Piston',
+                plural: 'Piston',
+                accent: '#f97316',
+                svg: `
+                <svg viewBox="0 0 40 40" class="w-4/5 h-4/5 drop-shadow-md">
+                    <defs>
+                        <linearGradient id="pistonSteel" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#64748b"/>
+                            <stop offset="35%" stop-color="#f1f5f9"/>
+                            <stop offset="70%" stop-color="#94a3b8"/>
+                            <stop offset="100%" stop-color="#475569"/>
+                        </linearGradient>
+                    </defs>
+                    <path fill="#64748b" stroke="#334155" stroke-width="1" d="M17.5 19h5l1.5 13h-8z"/>
+                    <circle cx="20" cy="33" r="4.5" fill="#475569" stroke="#f97316" stroke-width="1.8"/>
+                    <circle cx="20" cy="33" r="2" fill="#0f172a"/>
+                    <rect x="8" y="5" width="24" height="15" rx="2.5" fill="url(#pistonSteel)" stroke="#cbd5e1" stroke-width="0.8"/>
+                    <line x1="8" y1="8.5" x2="32" y2="8.5" stroke="#1e293b" stroke-width="1.6"/>
+                    <line x1="8" y1="11.5" x2="32" y2="11.5" stroke="#f97316" stroke-width="1.6"/>
+                    <circle cx="20" cy="16" r="2.8" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
+                </svg>`
+            },
+            {
+                id: 2,
+                key: 'spark',
+                name: 'İridyum Buji',
+                plural: 'Buji',
+                accent: '#22d3ee',
+                svg: `
+                <svg viewBox="0 0 40 40" class="w-4/5 h-4/5 drop-shadow-md">
+                    <g transform="rotate(35 20 20)">
+                        <rect x="18" y="2" width="4" height="4" rx="1" fill="#cbd5e1"/>
+                        <rect x="15.5" y="6" width="9" height="12" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.8"/>
+                        <line x1="15.5" y1="9.5" x2="24.5" y2="9.5" stroke="#38bdf8" stroke-width="1.4"/>
+                        <line x1="15.5" y1="13" x2="24.5" y2="13" stroke="#38bdf8" stroke-width="1.4"/>
+                        <rect x="14" y="18" width="12" height="6" rx="1" fill="#64748b" stroke="#e2e8f0" stroke-width="0.8"/>
+                        <rect x="16.5" y="24" width="7" height="7" fill="#475569"/>
+                        <line x1="16.5" y1="26" x2="23.5" y2="26" stroke="#1e293b" stroke-width="1.2"/>
+                        <line x1="16.5" y1="28.5" x2="23.5" y2="28.5" stroke="#1e293b" stroke-width="1.2"/>
+                        <path stroke="#cbd5e1" stroke-width="1.6" fill="none" d="M22 31v4h-3"/>
+                        <circle cx="19.5" cy="33" r="2.6" fill="#22d3ee"/>
+                        <circle cx="19.5" cy="33" r="1.2" fill="#ffffff"/>
+                    </g>
+                </svg>`
+            },
+            {
+                id: 3,
+                key: 'brake',
+                name: 'Fren Diski',
+                plural: 'Fren Diski',
+                accent: '#ef4444',
+                svg: `
+                <svg viewBox="0 0 40 40" class="w-4/5 h-4/5 drop-shadow-md">
+                    <defs>
+                        <radialGradient id="rotorGrad" cx="50%" cy="50%" r="50%">
+                            <stop offset="30%" stop-color="#475569"/>
+                            <stop offset="65%" stop-color="#e2e8f0"/>
+                            <stop offset="92%" stop-color="#94a3b8"/>
+                            <stop offset="100%" stop-color="#334155"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="19" cy="20" r="14.5" fill="url(#rotorGrad)" stroke="#cbd5e1" stroke-width="1"/>
+                    <circle cx="19" cy="20" r="6" fill="#1e293b" stroke="#64748b" stroke-width="1.2"/>
+                    <circle cx="19" cy="20" r="2.2" fill="#090d16"/>
+                    <circle cx="19" cy="9.5" r="0.9" fill="#1e293b"/>
+                    <circle cx="19" cy="30.5" r="0.9" fill="#1e293b"/>
+                    <circle cx="8.5" cy="20" r="0.9" fill="#1e293b"/>
+                    <circle cx="12" cy="12.5" r="0.9" fill="#1e293b"/>
+                    <circle cx="12" cy="27.5" r="0.9" fill="#1e293b"/>
+                    <path fill="#dc2626" stroke="#fca5a5" stroke-width="1" d="M26 8c5.5 2.5 9 7.5 9 12s-3.5 9.5-9 12l-3.5-4.5c3-1.8 4.8-4.5 4.8-7.5s-1.8-5.7-4.8-7.5L26 8z"/>
+                    <circle cx="30.5" cy="16.5" r="1.3" fill="#fef2f2"/>
+                    <circle cx="30.5" cy="23.5" r="1.3" fill="#fef2f2"/>
+                </svg>`
+            },
+            {
+                id: 4,
+                key: 'oil',
+                name: 'Motor Yağı',
+                plural: 'Motor Yağı',
+                accent: '#f59e0b',
+                svg: `
+                <svg viewBox="0 0 40 40" class="w-4/5 h-4/5 drop-shadow-md">
+                    <defs>
+                        <linearGradient id="oilCan" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fbbf24"/>
+                            <stop offset="60%" stop-color="#d97706"/>
+                            <stop offset="100%" stop-color="#92400e"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="12" y="4" width="7" height="4" rx="1" fill="#ef4444"/>
+                    <path fill="url(#oilCan)" stroke="#fef3c7" stroke-width="0.9" d="M11 8h13l6 7v18a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z"/>
+                    <rect x="22" y="12" width="4" height="7" rx="1.5" fill="#151921"/>
+                    <rect x="11" y="18" width="14" height="13" rx="2" fill="#1e293b"/>
+                    <path fill="#facc15" d="M18 20.5c0 0-3.5 4-3.5 6.2a3.5 3.5 0 0 0 7 0c0-2.2-3.5-6.2-3.5-6.2z"/>
+                </svg>`
+            },
+            {
+                id: 5,
+                key: 'coilover',
+                name: 'Coilover Süspansiyon',
+                plural: 'Süspansiyon',
+                accent: '#10b981',
+                svg: `
+                <svg viewBox="0 0 40 40" class="w-4/5 h-4/5 drop-shadow-md">
+                    <g transform="rotate(-32 20 20)">
+                        <rect x="14" y="3" width="12" height="4" rx="1.5" fill="#ef4444"/>
+                        <rect x="17.5" y="7" width="5" height="25" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                        <path fill="none" stroke="#10b981" stroke-width="3.2" stroke-linecap="round" d="M12 10l16 3.5M12 15.5l16 3.5M12 21l16 3.5M12 26.5l16 3.5"/>
+                        <path fill="none" stroke="#a7f3d0" stroke-width="1" stroke-linecap="round" d="M13 10l14 3M13 15.5l14 3M13 21l14 3"/>
+                        <circle cx="20" cy="34.5" r="3.5" fill="#334155" stroke="#cbd5e1" stroke-width="1.5"/>
+                    </g>
+                </svg>`
+            }
+        ];
+
+        const STORAGE_KEY = 'turbo_garaj_v3_save';
+
+        const ACHIEVEMENTS_DEF = [
+            { id: 'first_start', icon: '🔑', title: 'İlk Marş', desc: "Bölüm 1'i başarıyla tamamla.", target: 1, stat: 'stagesCleared' },
+            { id: 'apprentice_kalfa', icon: '🛠️', title: 'Atölye Kalfası', desc: "Bölüm 4'e ulaş.", target: 4, stat: 'maxUnlockedLevel' },
+            { id: 'motor_ustasi', icon: '👨‍🔧', title: 'Motor Ustası', desc: "Bölüm 8'e ulaş.", target: 8, stat: 'maxUnlockedLevel' },
+            { id: 'chief_engineer', icon: '🎓', title: 'Başmühendis', desc: "Bölüm 15'e ulaş.", target: 15, stat: 'maxUnlockedLevel' },
+            { id: 'redline_master', icon: '🎯', title: 'Kesici Ustası', desc: 'Nitro zamanlamasını 3 kez kırmızı bölgede yakala.', target: 3, stat: 'perfectNitros' },
+            { id: 'nitro_addict', icon: '🔥', title: 'Nitro Bağımlısı', desc: 'Toplam 6 kez Nitro ateşle.', target: 6, stat: 'nitroFired' },
+            { id: 'exhaust_blaster', icon: '💥', title: 'Egzoz Patlatan', desc: 'Tek hamlede 18+ parça yok et.', target: 18, stat: 'maxSingleClear' },
+            { id: 'combo_monster', icon: '⚡', title: 'Kombo Canavarı', desc: '4x veya üzeri zincirleme kombo yap.', target: 4, stat: 'maxCombo' },
+            { id: 'piston_master', icon: '⚙️', title: 'Piston Uzmanı', desc: 'Toplam 120 Piston eşleştir.', target: 120, stat: 'parts_piston' },
+            { id: 'turbo_collector', icon: '🌀', title: 'Salyangoz Koleksiyoncusu', desc: 'Toplam 120 Turbo eşleştir.', target: 120, stat: 'parts_turbo' },
+            { id: 'rust_remover', icon: '🔩', title: 'Cıvata & Zırh Sökücü', desc: 'Toplam 40 engel kademesi temizle.', target: 40, stat: 'obstaclesCleared' },
+            { id: 'dyno_legend', icon: '📈', title: 'Tuning Efsanesi', desc: 'Toplam 25.000+ HP gücüne ulaş.', target: 25000, stat: 'totalHpEarned' }
+        ];
+
+        const DEFAULT_SAVE = {
+            maxUnlockedLevel: 1,
+            levelProgress: {},
+            highScore: 0,
+            totalHpEarned: 0,
+            stagesCleared: 0,
+            nitroFired: 0,
+            perfectNitros: 0,
+            maxSingleClear: 0,
+            maxCombo: 0,
+            obstaclesCleared: 0,
+            parts_turbo: 0,
+            parts_piston: 0,
+            parts_spark: 0,
+            parts_brake: 0,
+            parts_oil: 0,
+            parts_coilover: 0,
+            unlockedAchievements: [],
+            settings: {
+                engineVolume: 75,
+                sfxVolume: 80,
+                screenShake: true,
+                animSpeedFast: false,
+                particlesHigh: true
+            }
+        };
+
+        let saveData = JSON.parse(JSON.stringify(DEFAULT_SAVE));
+
+        function loadSaveData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    saveData = {
+                        ...JSON.parse(JSON.stringify(DEFAULT_SAVE)),
+                        ...parsed,
+                        settings: {
+                            ...DEFAULT_SAVE.settings,
+                            ...(parsed.settings || {})
+                        }
+                    };
+                }
+            } catch (e) {}
+            applySettingsToDOM();
+        }
+
+        function persistSaveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+            } catch (e) {}
+        }
+
+        function applySettingsToDOM() {
+            const speedFactor = saveData.settings.animSpeedFast ? '0.62' : '1';
+            document.documentElement.style.setProperty('--anim-speed', speedFactor);
+
+            document.getElementById('set-engine-volume').value = saveData.settings.engineVolume;
+            document.getElementById('set-engine-vol-label').textContent = `%${saveData.settings.engineVolume}`;
+
+            document.getElementById('set-sfx-volume').value = saveData.settings.sfxVolume;
+            document.getElementById('set-sfx-vol-label').textContent = `%${saveData.settings.sfxVolume}`;
+
+            const shakeBtn = document.getElementById('set-shake-toggle');
+            shakeBtn.textContent = saveData.settings.screenShake ? 'AÇIK' : 'KAPALI';
+            shakeBtn.className = `px-3 py-1.5 rounded-xl font-display font-bold text-xs uppercase transition ${
+                saveData.settings.screenShake ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'
+            }`;
+
+            const speedBtn = document.getElementById('set-speed-toggle');
+            speedBtn.textContent = saveData.settings.animSpeedFast ? 'TURBO (HIZLI)' : 'NORMAL';
+            speedBtn.className = `px-3 py-1.5 rounded-xl font-display font-bold text-xs uppercase transition ${
+                saveData.settings.animSpeedFast ? 'bg-orange-600 text-white' : 'bg-sky-600 text-white'
+            }`;
+
+            const partBtn = document.getElementById('set-particles-toggle');
+            partBtn.textContent = saveData.settings.particlesHigh ? 'YÜKSEK' : 'DÜŞÜK';
+            partBtn.className = `px-3 py-1.5 rounded-xl font-display font-bold text-xs uppercase transition ${
+                saveData.settings.particlesHigh ? 'bg-amber-600 text-white' : 'bg-slate-700 text-slate-300'
+            }`;
+        }
+
+        function getAnimDelay(baseMs) {
+            return saveData.settings.animSpeedFast ? Math.round(baseMs * 0.62) : baseMs;
+        }
+
+        function getTotalStars() {
+            return Object.values(saveData.levelProgress).reduce((acc, item) => acc + (item.stars || 0), 0);
+        }
+
+        function getMechanicRank(maxLevel, stars) {
+            if (maxLevel >= 18 || stars >= 40) return 'Tuning Efsanesi';
+            if (maxLevel >= 12 || stars >= 25) return 'Başmühendis';
+            if (maxLevel >= 7 || stars >= 14) return 'Motor Ustası';
+            if (maxLevel >= 3 || stars >= 4) return 'Kalfa';
+            return 'Çırak';
+        }
+
+        function checkAchievements() {
+            let newlyUnlocked = false;
+            ACHIEVEMENTS_DEF.forEach(ach => {
+                if (!saveData.unlockedAchievements.includes(ach.id)) {
+                    const currentVal = saveData[ach.stat] || 0;
+                    if (currentVal >= ach.target) {
+                        saveData.unlockedAchievements.push(ach.id);
+                        newlyUnlocked = true;
+                        showAchievementToast(ach);
+                    }
+                }
+            });
+            if (newlyUnlocked) {
+                persistSaveData();
+                updateAchievementBadgeCount();
+            }
+        }
+
+        function showAchievementToast(ach) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'achievement-toast garage-panel border border-amber-400/70 rounded-2xl p-3 shadow-2xl flex items-center gap-3';
+            toast.innerHTML = `
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-2xl shrink-0">
+                    ${ach.icon}
+                </div>
+                <div class="min-w-0">
+                    <div class="text-[10px] font-display font-bold uppercase tracking-widest text-amber-400">BAŞARI KAZANILDI!</div>
+                    <div class="text-sm font-bold text-white truncate">${ach.title}</div>
+                    <div class="text-xs text-slate-300 truncate">${ach.desc}</div>
+                </div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3900);
+        }
+
+        function updateAchievementBadgeCount() {
+            document.getElementById('ui-ach-count').textContent = `${saveData.unlockedAchievements.length}/${ACHIEVEMENTS_DEF.length}`;
+        }
+
+        const STAGE_PREFIXES = [
+            'Soğuk Marş', 'Yağ & Filtre', 'Emme Manifoldu', 'Turbo Basınç',
+            'Üst Kapak', 'Enjektör', 'Krank Mili', 'Intercooler',
+            'Egzoz Sistemi', 'Fren Hidrolik', 'Coilover Süspansiyon',
+            'ECU Yazılım', 'Forged Blok', 'Twin-Scroll', 'Dyno Güç', 'Pist Günü'
+        ];
+        const STAGE_SUFFIXES = [
+            'Ayarı', 'Bakımı', 'Revizyonu', 'Portlama',
+            'Taşlama', 'Senkronizasyonu', 'Modifikasyonu', 'Kalibrasyonu',
+            'Testi', 'Optimizasyonu', 'Yükseltmesi', 'Hazırlığı'
+        ];
+
+        const DYNAMIC_BLOCK_TEMPLATES = [
+            {
+                name: '8x8 Standart Blok',
+                rows: 8, cols: 8,
+                buildMask: () => Array.from({ length: 8 }, () => Array(8).fill(true))
+            },
+            {
+                name: '6x8 Sıralı 6 Silindir',
+                rows: 6, cols: 8,
+                buildMask: () => Array.from({ length: 6 }, () => Array(8).fill(true))
+            },
+            {
+                name: '7x9 Geniş V8 Yatağı',
+                rows: 7, cols: 9,
+                buildMask: () => {
+                    const m = Array.from({ length: 7 }, () => Array(9).fill(true));
+                    m[3][4] = false;
+                    return m;
+                }
+            },
+            {
+                name: '9x7 Uzun Stroklu Blok',
+                rows: 9, cols: 7,
+                buildMask: () => {
+                    const m = Array.from({ length: 9 }, () => Array(7).fill(true));
+                    m[0][0] = m[0][6] = m[8][0] = m[8][6] = false;
+                    return m;
+                }
+            },
+            {
+                name: '8x8 Wankel Rotor Kesimi',
+                rows: 8, cols: 8,
+                buildMask: () => {
+                    const m = Array.from({ length: 8 }, () => Array(8).fill(true));
+                    m[0][0] = m[0][1] = m[1][0] = false;
+                    m[0][6] = m[0][7] = m[1][7] = false;
+                    m[7][0] = m[7][1] = m[6][0] = false;
+                    m[7][6] = m[7][7] = m[6][7] = false;
+                    return m;
+                }
+            },
+            {
+                name: '8x8 H-Tipi Yarış Şasisi',
+                rows: 8, cols: 8,
+                buildMask: () => {
+                    const m = Array.from({ length: 8 }, () => Array(8).fill(true));
+                    m[0][3] = m[0][4] = m[1][3] = m[1][4] = false;
+                    m[6][3] = m[6][4] = m[7][3] = m[7][4] = false;
+                    return m;
+                }
+            },
+            {
+                name: '7x8 Çift Odacıklı Blok',
+                rows: 7, cols: 8,
+                buildMask: () => {
+                    const m = Array.from({ length: 7 }, () => Array(8).fill(true));
+                    m[2][3] = m[2][4] = m[4][3] = m[4][4] = false;
+                    return m;
+                }
+            },
+            {
+                name: '9x9 Dev V12 Blok',
+                rows: 9, cols: 9,
+                buildMask: () => {
+                    const m = Array.from({ length: 9 }, () => Array(9).fill(true));
+                    m[0][0] = m[0][8] = m[8][0] = m[8][8] = false;
+                    m[4][4] = false;
+                    return m;
+                }
+            }
+        ];
+
+        function seededRandom(seed) {
+            let s = (seed * 9301 + 49297) % 233280;
+            return () => {
+                s = (s * 9301 + 49297) % 233280;
+                return s / 233280;
+            };
+        }
+
+        function generateProceduralStage(stageNum) {
+            const rng = seededRandom(stageNum * 149 + 23);
+
+            const pIdx = (stageNum - 1) % STAGE_PREFIXES.length;
+            const sIdx = (Math.floor((stageNum - 1) / 2) + stageNum * 3) % STAGE_SUFFIXES.length;
+            const stageTitle = `${STAGE_PREFIXES[pIdx]} ${STAGE_SUFFIXES[sIdx]}`;
+
+            const activePartCount = stageNum <= 2 ? 5 : 6;
+
+            let tmpl = DYNAMIC_BLOCK_TEMPLATES[0];
+            if (stageNum > 1) {
+                const idx = ((stageNum - 1) + Math.floor(rng() * 3)) % DYNAMIC_BLOCK_TEMPLATES.length;
+                tmpl = DYNAMIC_BLOCK_TEMPLATES[idx];
+            }
+            const mask = tmpl.buildMask();
+
+            const maxMoves = Math.max(19, Math.min(28, 22 + Math.floor(stageNum / 4)));
+            const nitroRequiredEnergy = 110 + (stageNum - 1) * 14;
+            const nitroLeakDurationSec = Math.max(3.0, Number((6.2 - (stageNum - 1) * 0.22).toFixed(1)));
+
+            const oilCount = stageNum >= 2 ? Math.min(12, 3 + Math.floor(stageNum * 0.7)) : 0;
+            const rustCount = stageNum >= 3 ? Math.min(10, 2 + Math.floor((stageNum - 2) * 0.65)) : 0;
+            const boltCount = stageNum >= 4 ? Math.min(8, 1 + Math.floor((stageNum - 3) * 0.55)) : 0;
+            const thermalCount = stageNum >= 5 ? Math.min(8, 1 + Math.floor((stageNum - 4) * 0.5)) : 0;
+            const steelCount = stageNum >= 6 ? Math.min(5, 1 + Math.floor((stageNum - 5) * 0.35)) : 0;
+
+            const missions = [];
+            const availablePartIds = Array.from({ length: activePartCount }, (_, i) => i);
+            for (let i = availablePartIds.length - 1; i > 0; i--) {
+                const j = Math.floor(rng() * (i + 1));
+                [availablePartIds[i], availablePartIds[j]] = [availablePartIds[j], availablePartIds[i]];
+            }
+
+            const baseQuota = 12 + Math.min(20, Math.floor(stageNum * 1.4));
+
+            missions.push({
+                type: 'part',
+                partId: availablePartIds[0],
+                label: `${MOTOR_PARTS[availablePartIds[0]].plural} Topla`,
+                target: baseQuota,
+                current: 0
+            });
+
+            if (steelCount > 0 && stageNum % 2 === 0) {
+                missions.push({
+                    type: 'steel',
+                    label: 'Çelik Supap Kapağı Kır',
+                    target: steelCount,
+                    current: 0
+                });
+            } else if (boltCount >= 2 && stageNum % 2 === 1) {
+                missions.push({
+                    type: 'bolt',
+                    label: 'Saplama Cıvata Sök',
+                    target: boltCount,
+                    current: 0
+                });
+            } else if (rustCount >= 3) {
+                missions.push({
+                    type: 'rust',
+                    label: 'Pas & Kurum Temizle',
+                    target: rustCount,
+                    current: 0
+                });
+            } else {
+                missions.push({
+                    type: 'part',
+                    partId: availablePartIds[1],
+                    label: `${MOTOR_PARTS[availablePartIds[1]].plural} Topla`,
+                    target: Math.max(10, baseQuota - 2),
+                    current: 0
+                });
+            }
+
+            if (stageNum >= 3) {
+                if (thermalCount >= 2 && !missions.some(m => m.type === 'thermal')) {
+                    missions.push({
+                        type: 'thermal',
+                        label: 'Termal Kilit Soğut',
+                        target: thermalCount,
+                        current: 0
+                    });
+                } else if (oilCount >= 3 && !missions.some(m => m.type === 'oil')) {
+                    missions.push({
+                        type: 'oil',
+                        label: 'Yağ Lekesi Temizle',
+                        target: oilCount,
+                        current: 0
+                    });
+                } else {
+                    missions.push({
+                        type: 'part',
+                        partId: availablePartIds[2],
+                        label: `${MOTOR_PARTS[availablePartIds[2]].plural} Topla`,
+                        target: Math.max(10, baseQuota - 3),
+                        current: 0
+                    });
+                }
+            }
+
+            const star1 = 1200 + (stageNum - 1) * 350;
+            const star2 = Math.round(star1 * 1.75);
+            const star3 = Math.round(star1 * 2.5);
+
+            return {
+                stageNum,
+                stageTitle,
+                layoutName: tmpl.name,
+                rows: tmpl.rows,
+                cols: tmpl.cols,
+                mask,
+                activePartCount,
+                maxMoves,
+                nitroRequiredEnergy,
+                nitroLeakDurationSec,
+                oilCount,
+                rustCount,
+                boltCount,
+                thermalCount,
+                steelCount,
+                missions,
+                starThresholds: [star1, star2, star3]
+            };
+        }
+
+        let levelsPage = 0;
+        const LEVELS_PER_PAGE = 15;
+
+        function switchScreen(targetId) {
+            ['screen-main-menu', 'screen-level-select', 'screen-game'].forEach(id => {
+                const el = document.getElementById(id);
+                if (id === targetId) {
+                    el.classList.remove('screen-hidden');
+                } else {
+                    el.classList.add('screen-hidden');
+                }
+            });
+
+            if (targetId === 'screen-main-menu') {
+                stopNitroLeakTimer();
+                refreshMainMenuUI();
+            } else if (targetId === 'screen-level-select') {
+                stopNitroLeakTimer();
+                levelsPage = Math.floor((saveData.maxUnlockedLevel - 1) / LEVELS_PER_PAGE);
+                renderLevelSelectGrid();
+            } else if (targetId === 'screen-game' && fxEngine) {
+                setTimeout(() => fxEngine.resize(), 40);
+            }
+        }
+
+        function refreshMainMenuUI() {
+            const totalStars = getTotalStars();
+            document.getElementById('menu-rank-title').textContent = getMechanicRank(saveData.maxUnlockedLevel, totalStars);
+            document.getElementById('menu-total-hp').textContent = `${saveData.totalHpEarned.toLocaleString('tr-TR')} HP`;
+            document.getElementById('menu-unlocked-lvl').textContent = `Bölüm ${saveData.maxUnlockedLevel}`;
+            document.getElementById('menu-total-stars').textContent = `${totalStars} ★`;
+            document.getElementById('menu-ach-summary').textContent = `${saveData.unlockedAchievements.length} / ${ACHIEVEMENTS_DEF.length}`;
+            document.getElementById('menu-play-label').textContent = `OYUNA DEVAM ET (BÖLÜM ${saveData.maxUnlockedLevel})`;
+        }
+
+        function renderLevelSelectGrid() {
+            const grid = document.getElementById('levels-grid');
+            grid.innerHTML = '';
+
+            const startLvl = levelsPage * LEVELS_PER_PAGE + 1;
+            const endLvl = startLvl + LEVELS_PER_PAGE - 1;
+
+            document.getElementById('levels-page-indicator').textContent = `BÖLÜM ${startLvl} - ${endLvl}`;
+            document.getElementById('levels-prev-page').disabled = levelsPage === 0;
+            document.getElementById('levels-star-count').textContent = getTotalStars();
+            document.getElementById('levels-max-unlocked').textContent = saveData.maxUnlockedLevel;
+
+            for (let lvl = startLvl; lvl <= endLvl; lvl++) {
+                const cfg = generateProceduralStage(lvl);
+                const isUnlocked = lvl <= saveData.maxUnlockedLevel;
+                const isCurrent = lvl === saveData.maxUnlockedLevel;
+                const prog = saveData.levelProgress[lvl] || { stars: 0, bestScore: 0 };
+
+                const card = document.createElement('button');
+                card.disabled = !isUnlocked;
+
+                if (isUnlocked) {
+                    card.className = `garage-panel rounded-2xl p-3.5 text-left transition flex flex-col justify-between border ${
+                        isCurrent
+                            ? 'border-amber-400 shadow-lg shadow-amber-500/20 hover:scale-[1.03]'
+                            : 'border-slate-700/80 hover:border-sky-400/60 hover:scale-[1.03]'
+                    }`;
+                    card.onclick = () => {
+                        sound.init();
+                        sound.startEngine();
+                        switchScreen('screen-game');
+                        startStage(lvl);
+                    };
+
+                    const starsHtml = [1, 2, 3].map(s =>
+                        `<span class="${s <= prog.stars ? 'text-amber-400 drop-shadow' : 'text-slate-700'}">★</span>`
+                    ).join('');
+
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-display font-bold px-2 py-0.5 rounded ${
+                                    isCurrent ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-sky-400'
+                                }">BÖLÜM ${lvl}</span>
+                                <span class="text-sm tracking-tight">${starsHtml}</span>
+                            </div>
+                            <div class="text-xs sm:text-sm font-bold text-white mt-2 line-clamp-2 leading-snug">${cfg.stageTitle}</div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+                            <span class="truncate max-w-[95px]">${cfg.layoutName}</span>
+                            <span class="font-display font-bold text-slate-300 shrink-0">${prog.bestScore > 0 ? prog.bestScore.toLocaleString('tr-TR') + ' HP' : 'YENİ'}</span>
+                        </div>
+                    `;
+                } else {
+                    card.className = 'rounded-2xl p-3.5 text-left bg-slate-950/60 border border-slate-800/70 opacity-60 cursor-not-allowed flex flex-col justify-between';
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-display font-bold px-2 py-0.5 rounded bg-slate-900 text-slate-500">BÖLÜM ${lvl}</span>
+                                <span class="text-sm">🔒</span>
+                            </div>
+                            <div class="text-xs font-semibold text-slate-500 mt-2 line-clamp-1">${cfg.stageTitle}</div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-slate-900 text-[10px] text-slate-600 font-bold uppercase">
+                            ${cfg.layoutName}
+                        </div>
+                    `;
+                }
+
+                grid.appendChild(card);
+            }
+        }
+
+        let currentStageConfig = null;
+        let GRID_ROWS = 8;
+        let GRID_COLS = 8;
+        let board = [];
+        let oilGrid = [];
+        let oilEls = [];
+        let tileIdCounter = 1;
+
+        let score = 0;
+        let movesLeft = 22;
+        let comboCount = 0;
+
+        let nitroEnergy = 0;
+        let nitroLeakInterval = null;
+        let nitroLeakRemaining = 0;
+        let isNitroTimingActive = false;
+        let timingAnimId = null;
+        let timingNeedlePos = 0;
+        let timingNeedleDir = 1;
+        let isSuperNitroArmed = false;
+        let isNitroTargeting = false;
+
+        let isBusy = false;
+        let selectedTile = null;
+        let stageEnded = false;
+
+        let dragStartTile = null;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let hintTimeout = null;
+
+        const boardWrapper = document.getElementById('board-wrapper');
+        const gridArea = document.getElementById('grid-area');
+        const uiScore = document.getElementById('ui-score');
+        const uiMoves = document.getElementById('ui-moves');
+        const uiCombo = document.getElementById('ui-combo');
+        const uiNitroPct = document.getElementById('ui-nitro-pct');
+        const uiNitroBar = document.getElementById('ui-nitro-bar');
+        const btnFireNitro = document.getElementById('btn-fire-nitro');
+        const btnNitroLabel = document.getElementById('btn-nitro-label');
+        const uiNitroHint = document.getElementById('ui-nitro-hint');
+        const uiMissionsList = document.getElementById('ui-missions-list');
+        const uiStatusMsg = document.getElementById('ui-status-msg');
+        const boardOverlay = document.getElementById('board-overlay');
+
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+        function cellTopPct(r) { return `${(r / GRID_ROWS) * 100}%`; }
+        function cellLeftPct(c) { return `${(c / GRID_COLS) * 100}%`; }
+        function cellHeightPct() { return `${100 / GRID_ROWS}%`; }
+        function cellWidthPct() { return `${100 / GRID_COLS}%`; }
+
+        function startStage(stageNum) {
+            stopNitroLeakTimer();
+            closeNitroTimingOverlay();
+
+            currentStageConfig = generateProceduralStage(stageNum);
+            GRID_ROWS = currentStageConfig.rows;
+            GRID_COLS = currentStageConfig.cols;
+
+            if (fxEngine) {
+                fxEngine.setGridDimensions(GRID_ROWS, GRID_COLS);
+                fxEngine.resize();
+            }
+
+            boardWrapper.style.aspectRatio = `${GRID_COLS} / ${GRID_ROWS}`;
+
+            score = 0;
+            movesLeft = currentStageConfig.maxMoves;
+            comboCount = 0;
+            nitroEnergy = 0;
+            isSuperNitroArmed = false;
+            isNitroTargeting = false;
+            isBusy = false;
+            selectedTile = null;
+            stageEnded = false;
+
+            boardWrapper.classList.remove('nitro-targeting');
+            boardOverlay.classList.add('hidden');
+            uiNitroHint.classList.add('hidden');
+
+            const [s1, s2, s3] = currentStageConfig.starThresholds;
+            document.getElementById('ui-stage-badge').textContent = `BÖLÜM ${stageNum}`;
+            document.getElementById('ui-stage-name').textContent = currentStageConfig.stageTitle;
+            document.getElementById('ui-star-targets').textContent = `★ ${s1.toLocaleString('tr-TR')} • ★★ ${s2.toLocaleString('tr-TR')} • ★★★ ${s3.toLocaleString('tr-TR')}`;
+            document.getElementById('ui-difficulty-tag').textContent = `${currentStageConfig.layoutName}`;
+            document.getElementById('ui-highscore').textContent = saveData.highScore.toLocaleString('tr-TR');
+            document.getElementById('ui-nitro-req-info').textContent = `Dolum Eşiği: ${currentStageConfig.nitroRequiredEnergy} Enerji`;
+            document.getElementById('ui-nitro-window-info').textContent = `Basınç Süresi: ${currentStageConfig.nitroLeakDurationSec} sn`;
+
+            updateHUD();
+            updateNitroUI();
+            renderMissions();
+            buildStageBoard();
+            resetHintTimer();
+        }
+
+        function buildStageBoard() {
+            gridArea.innerHTML = '';
+            board = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(null));
+            oilGrid = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(false));
+            oilEls = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(null));
+
+            const playableCoords = [];
+
+            for (let r = 0; r < GRID_ROWS; r++) {
+                for (let c = 0; c < GRID_COLS; c++) {
+                    const bgCell = document.createElement('div');
+                    bgCell.className = 'grid-bg-cell';
+                    bgCell.style.top = cellTopPct(r);
+                    bgCell.style.left = cellLeftPct(c);
+                    bgCell.style.width = cellWidthPct();
+                    bgCell.style.height = cellHeightPct();
+
+                    if (currentStageConfig.mask[r][c]) {
+                        bgCell.innerHTML = '<div class="grid-bg-inner"></div>';
+                        playableCoords.push({ r, c });
+                    } else {
+                        bgCell.innerHTML = '<div class="grid-bg-void"></div>';
+                    }
+                    gridArea.appendChild(bgCell);
+                }
+            }
+
+            const shuffledOil = [...playableCoords].sort(() => Math.random() - 0.5);
+            for (let i = 0; i < Math.min(currentStageConfig.oilCount, shuffledOil.length); i++) {
+                const { r, c } = shuffledOil[i];
+                oilGrid[r][c] = true;
+                const oilDiv = document.createElement('div');
+                oilDiv.className = 'oil-spill-overlay';
+                const targetBg = gridArea.children[r * GRID_COLS + c].firstElementChild;
+                targetBg.appendChild(oilDiv);
+                oilEls[r][c] = oilDiv;
+            }
+
+            const shuffledObs = [...playableCoords].sort(() => Math.random() - 0.5);
+            const obstacleMap = new Map();
+            let ptr = 0;
+
+            const assignObs = (count, type, hp) => {
+                for (let i = 0; i < count && ptr < shuffledObs.length; i++, ptr++) {
+                    const { r, c } = shuffledObs[ptr];
+                    obstacleMap.set(`${r},${c}`, { type, hp });
+                }
+            };
+
+            assignObs(currentStageConfig.steelCount, 'steel', 1);
+            assignObs(currentStageConfig.boltCount, 'bolt', 3);
+            assignObs(currentStageConfig.rustCount, 'rust', 2);
+            assignObs(currentStageConfig.thermalCount, 'thermal', 2);
+
+            for (let r = 0; r < GRID_ROWS; r++) {
+                for (let c = 0; c < GRID_COLS; c++) {
+                    if (!currentStageConfig.mask[r][c]) continue;
+
+                    let validTypes = Array.from({ length: currentStageConfig.activePartCount }, (_, i) => i);
+
+                    if (c >= 2 && board[r][c - 1] && board[r][c - 2] && board[r][c - 1].type === board[r][c - 2].type) {
+                        validTypes = validTypes.filter(t => t !== board[r][c - 1].type);
+                    }
+                    if (r >= 2 && board[r - 1][c] && board[r - 2][c] && board[r - 1][c].type === board[r - 2][c].type) {
+                        validTypes = validTypes.filter(t => t !== board[r - 1][c].type);
+                    }
+
+                    const chosenType = validTypes[Math.floor(Math.random() * validTypes.length)];
+                    const obs = obstacleMap.get(`${r},${c}`) || null;
+                    const tile = createPartTile(chosenType, r, c, null, obs, 0, true);
+                    board[r][c] = tile;
+                    gridArea.appendChild(tile.el);
+                }
+            }
+
+            if (!findFirstValidMove()) {
+                shuffleBoard();
+            }
+        }
+
+        function createPartTile(type, r, c, special = null, obstacle = null, spawnOffsetR = 0, initialSpawn = false) {
+            const part = MOTOR_PARTS[type];
+
+            const el = document.createElement('div');
+            el.className = 'tile';
+            if (special === 'twinturbo') el.classList.add('special-twinturbo');
+            if (special === 'v8bomb') el.classList.add('special-v8bomb');
+            if (initialSpawn) el.classList.add('spawning');
+
+            el.style.top = cellTopPct(r + spawnOffsetR);
+            el.style.left = cellLeftPct(c);
+            el.style.width = cellWidthPct();
+            el.style.height = cellHeightPct();
+
+            const inner = document.createElement('div');
+            inner.className = 'tile-inner';
+            inner.innerHTML = part.svg;
+
+            if (special === 'twinturbo') {
+                inner.innerHTML += '<span class="absolute -top-1 -right-1 text-[10px] bg-sky-300 text-slate-950 font-black rounded-full w-4 h-4 flex items-center justify-center shadow">💨</span>';
+            } else if (special === 'v8bomb') {
+                inner.innerHTML += '<span class="absolute -top-1 -right-1 text-[10px] bg-amber-300 text-slate-950 font-black rounded-full w-4 h-4 flex items-center justify-center shadow">💥</span>';
+            }
+
+            el.appendChild(inner);
+
+            const tileObj = {
+                id: tileIdCounter++,
+                type,
+                special,
+                obstacle: obstacle ? { ...obstacle } : null,
+                obsEl: null,
+                r,
+                c,
+                el,
+                inner
+            };
+
+            renderTileObstacle(tileObj);
+
+            if (initialSpawn) {
+                setTimeout(() => el.classList.remove('spawning'), getAnimDelay(330));
+            }
+
+            const onPointerDown = (e) => {
+                if (isBusy || stageEnded || isNitroTimingActive) return;
+                sound.init();
+                sound.startEngine();
+                clearHints();
+                resetHintTimer();
+
+                if (isNitroTargeting) {
+                    executeNitroBlast(tileObj.r, tileObj.c);
+                    return;
+                }
+
+                const pt = e.touches ? e.touches[0] : e;
+                dragStartTile = tileObj;
+                dragStartX = pt.clientX;
+                dragStartY = pt.clientY;
+            };
+
+            const onPointerMove = (e) => {
+                if (!dragStartTile || isBusy || isNitroTargeting || isNitroTimingActive) return;
+                const pt = e.touches ? e.touches[0] : e;
+                const dx = pt.clientX - dragStartX;
+                const dy = pt.clientY - dragStartY;
+                const threshold = 20;
+
+                if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+                    let targetR = dragStartTile.r;
+                    let targetC = dragStartTile.c;
+
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        targetC += dx > 0 ? 1 : -1;
+                    } else {
+                        targetR += dy > 0 ? 1 : -1;
+                    }
+
+                    const source = dragStartTile;
+                    dragStartTile = null;
+                    clearSelection();
+
+                    if (
+                        targetR >= 0 && targetR < GRID_ROWS &&
+                        targetC >= 0 && targetC < GRID_COLS &&
+                        board[targetR][targetC]
+                    ) {
+                        attemptSwap(source, board[targetR][targetC]);
+                    }
+                }
+            };
+
+            const onPointerUp = () => {
+                if (dragStartTile && !isNitroTargeting) {
+                    handleTileClick(dragStartTile);
+                    dragStartTile = null;
+                }
+            };
+
+            el.addEventListener('mousedown', onPointerDown);
+            el.addEventListener('touchstart', onPointerDown, { passive: true });
+            el.addEventListener('mousemove', onPointerMove);
+            el.addEventListener('touchmove', onPointerMove, { passive: true });
+            el.addEventListener('mouseup', onPointerUp);
+            el.addEventListener('touchend', onPointerUp);
+
+            if (spawnOffsetR !== 0) {
+                el.classList.add('dropping');
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        el.style.top = cellTopPct(r);
+                        setTimeout(() => {
+                            el.classList.remove('dropping');
+                            el.classList.add('landed');
+                            setTimeout(() => el.classList.remove('landed'), getAnimDelay(280));
+                        }, getAnimDelay(320));
+                    });
+                });
+            }
+
+            return tileObj;
+        }
+
+        function renderTileObstacle(tile) {
+            if (tile.obsEl) {
+                tile.obsEl.remove();
+                tile.obsEl = null;
+            }
+            if (!tile.obstacle) return;
+
+            const div = document.createElement('div');
+            div.className = 'obstacle-overlay';
+            const { type, hp } = tile.obstacle;
+
+            if (type === 'rust') {
+                div.classList.add(hp >= 2 ? 'obs-rust-2' : 'obs-rust-1');
+                div.innerHTML = `<span class="text-xs">⛓️</span><span class="obs-badge">${hp}</span>`;
+            } else if (type === 'bolt') {
+                div.classList.add(hp === 3 ? 'obs-bolt-3' : hp === 2 ? 'obs-bolt-2' : 'obs-bolt-1');
+                div.innerHTML = `<span class="text-xs">🔩</span><span class="obs-badge">${hp}</span>`;
+            } else if (type === 'thermal') {
+                div.classList.add(hp >= 2 ? 'obs-thermal-2' : 'obs-thermal-1');
+                div.innerHTML = `<span class="text-[11px]">🔥</span><span class="obs-badge">${hp}</span>`;
+            } else if (type === 'steel') {
+                div.classList.add('obs-steel');
+                div.innerHTML = `<span class="text-sm">🛡️</span>`;
+            }
+
+            tile.inner.appendChild(div);
+            tile.obsEl = div;
+        }
+
+        function isTileMovable(tile) {
+            return tile && !tile.obstacle;
+        }
+
+        function isTileMatchable(tile) {
+            if (!tile) return false;
+            if (!tile.obstacle) return true;
+            return tile.obstacle.type === 'thermal';
+        }
+
+        function handleTileClick(tile) {
+            if (isBusy || stageEnded) return;
+
+            if (!selectedTile) {
+                selectedTile = tile;
+                tile.el.classList.add('selected');
+                sound.playSwap();
+                return;
+            }
+
+            if (selectedTile.id === tile.id) {
+                clearSelection();
+                return;
+            }
+
+            const isAdjacent = Math.abs(selectedTile.r - tile.r) + Math.abs(selectedTile.c - tile.c) === 1;
+            if (isAdjacent) {
+                const first = selectedTile;
+                clearSelection();
+                attemptSwap(first, tile);
+            } else {
+                clearSelection();
+                selectedTile = tile;
+                tile.el.classList.add('selected');
+                sound.playSwap();
+            }
+        }
+
+        function clearSelection() {
+            if (selectedTile && selectedTile.el) {
+                selectedTile.el.classList.remove('selected');
+            }
+            selectedTile = null;
+        }
+
+        async function attemptSwap(tileA, tileB) {
+            if (!tileA || !tileB || isBusy || stageEnded) return;
+
+            if (!isTileMovable(tileA) || !isTileMovable(tileB)) {
+                sound.playInvalid();
+                const locked = !isTileMovable(tileA) ? tileA : tileB;
+                locked.el.classList.add('invalid');
+                const msgMap = {
+                    rust: '⛓️ Paslı parça kilitli! Yanında eşleşme yaparak 2 aşamada kır.',
+                    bolt: '🔩 Saplama cıvata sıkışmış! Komşu eşleşmelerle 3 aşamada gevşet.',
+                    thermal: '🔥 Termal kilitli parça yerinden oynamaz; kendi rengiyle eşleştir!',
+                    steel: '🛡️ Çelik Supap Kapağı sadece 4\'lü/5\'li patlama veya Nitro ile kırılır!'
+                };
+                uiStatusMsg.textContent = msgMap[locked.obstacle.type] || 'Kilitli parça!';
+                await sleep(getAnimDelay(350));
+                locked.el.classList.remove('invalid');
+                return;
+            }
+
+            isBusy = true;
+            clearHints();
+            sound.playSwap();
+
+            swapTilesInBoard(tileA, tileB);
+            await sleep(getAnimDelay(270));
+
+            const matches = findAllMatches();
+
+            if (matches.length === 0) {
+                sound.playInvalid();
+                tileA.el.classList.add('invalid');
+                tileB.el.classList.add('invalid');
+                swapTilesInBoard(tileA, tileB);
+                await sleep(getAnimDelay(330));
+                tileA.el.classList.remove('invalid');
+                tileB.el.classList.remove('invalid');
+                isBusy = false;
+                resetHintTimer();
+                return;
+            }
+
+            movesLeft--;
+            comboCount = 0;
+            updateHUD();
+
+            await resolveBoardCascade(matches, [tileA, tileB]);
+
+            await checkPostTurnState();
+            isBusy = false;
+            if (!stageEnded) resetHintTimer();
+        }
+
+        function swapTilesInBoard(tileA, tileB) {
+            const tempR = tileA.r;
+            const tempC = tileA.c;
+
+            board[tileA.r][tileA.c] = tileB;
+            board[tileB.r][tileB.c] = tileA;
+
+            tileA.r = tileB.r;
+            tileA.c = tileB.c;
+            tileB.r = tempR;
+            tileB.c = tempC;
+
+            tileA.el.style.top = cellTopPct(tileA.r);
+            tileA.el.style.left = cellLeftPct(tileA.c);
+            tileB.el.style.top = cellTopPct(tileB.r);
+            tileB.el.style.left = cellLeftPct(tileB.c);
+        }
+
+        function findAllMatches() {
+            const horizGroups = [];
+            const vertGroups = [];
+
+            for (let r = 0; r < GRID_ROWS; r++) {
+                let c = 0;
+                while (c < GRID_COLS) {
+                    const curr = board[r][c];
+                    if (!isTileMatchable(curr)) { c++; continue; }
+                    let endC = c + 1;
+                    while (endC < GRID_COLS && isTileMatchable(board[r][endC]) && board[r][endC].type === curr.type) {
+                        endC++;
+                    }
+                    if (endC - c >= 3) {
+                        const tiles = [];
+                        for (let k = c; k < endC; k++) tiles.push(board[r][k]);
+                        horizGroups.push({ tiles, orientation: 'H' });
+                    }
+                    c = endC;
+                }
+            }
+
+            for (let c = 0; c < GRID_COLS; c++) {
+                let r = 0;
+                while (r < GRID_ROWS) {
+                    const curr = board[r][c];
+                    if (!isTileMatchable(curr)) { r++; continue; }
+                    let endR = r + 1;
+                    while (endR < GRID_ROWS && isTileMatchable(board[endR][c]) && board[endR][c].type === curr.type) {
+                        endR++;
+                    }
+                    if (endR - r >= 3) {
+                        const tiles = [];
+                        for (let k = r; k < endR; k++) tiles.push(board[k][c]);
+                        vertGroups.push({ tiles, orientation: 'V' });
+                    }
+                    r = endR;
+                }
+            }
+
+            const merged = [];
+            const usedV = new Set();
+
+            horizGroups.forEach(hg => {
+                let combinedTiles = [...hg.tiles];
+                let isShapeLT = false;
+
+                vertGroups.forEach((vg, vIdx) => {
+                    if (usedV.has(vIdx)) return;
+                    const intersects = hg.tiles.some(ht => vg.tiles.includes(ht));
+                    if (intersects) {
+                        usedV.add(vIdx);
+                        isShapeLT = true;
+                        vg.tiles.forEach(vt => {
+                            if (!combinedTiles.includes(vt)) combinedTiles.push(vt);
+                        });
+                    }
+                });
+
+                merged.push({
+                    tiles: combinedTiles,
+                    isShapeLT,
+                    orientation: hg.orientation
+                });
+            });
+
+            vertGroups.forEach((vg, vIdx) => {
+                if (!usedV.has(vIdx)) {
+                    merged.push({
+                        tiles: vg.tiles,
+                        isShapeLT: false,
+                        orientation: vg.orientation
+                    });
+                }
+            });
+
+            return merged;
+        }
+
+        function damageObstacleOnTile(tile, isBlastPower = false) {
+            if (!tile || !tile.obstacle) return false;
+            const obs = tile.obstacle;
+
+            if (obs.type === 'steel' && !isBlastPower) {
+                return false;
+            }
+
+            obs.hp--;
+            saveData.obstaclesCleared++;
+            sound.playObstacleBreak();
+
+            if (fxEngine) {
+                const colMap = { rust: '#d97706', bolt: '#94a3b8', thermal: '#ef4444', steel: '#38bdf8' };
+                fxEngine.spawnSparks(tile.r, tile.c, colMap[obs.type] || '#fbbf24', 10);
+            }
+
+            if (obs.hp <= 0) {
+                const clearedType = obs.type;
+                tile.obstacle = null;
+                renderTileObstacle(tile);
+                advanceMission(clearedType, null, 1);
+                return true;
+            } else {
+                renderTileObstacle(tile);
+                return false;
+            }
+        }
+
+        async function resolveBoardCascade(initialGroups, swappedTiles = []) {
+            let currentGroups = initialGroups;
+
+            while (currentGroups.length > 0) {
+                comboCount++;
+                if (comboCount > saveData.maxCombo) {
+                    saveData.maxCombo = comboCount;
+                }
+
+                sound.playMatch(comboCount);
+
+                const toDestroy = new Set();
+                const specialsToSpawn = [];
+                const adjacentObstacleTiles = new Set();
+                const thermalMatchedTiles = new Set();
+
+                currentGroups.forEach(group => {
+                    const len = group.tiles.length;
+                    const pivot = group.tiles.find(t => swappedTiles.includes(t)) || group.tiles[Math.floor(len / 2)];
+
+                    if (len >= 5 || group.isShapeLT) {
+                        specialsToSpawn.push({ r: pivot.r, c: pivot.c, type: pivot.type, special: 'v8bomb' });
+                        if (fxEngine) fxEngine.spawnShockwave(pivot.r, pivot.c, '#f59e0b', 1.15);
+                    } else if (len === 4) {
+                        specialsToSpawn.push({ r: pivot.r, c: pivot.c, type: pivot.type, special: 'twinturbo', orientation: group.orientation });
+                        if (fxEngine) fxEngine.spawnShockwave(pivot.r, pivot.c, '#38bdf8', 1.0);
+                    }
+
+                    group.tiles.forEach(t => {
+                        if (t.obstacle && t.obstacle.type === 'thermal') {
+                            thermalMatchedTiles.add(t);
+                        } else {
+                            toDestroy.add(t);
+                        }
+
+                        const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+                        dirs.forEach(([dr, dc]) => {
+                            const nr = t.r + dr, nc = t.c + dc;
+                            if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS && board[nr][nc] && board[nr][nc].obstacle) {
+                                adjacentObstacleTiles.add(board[nr][nc]);
+                            }
+                        });
+                    });
+                });
+
+                const blastDamagedTiles = new Set();
+                let expanded = true;
+                while (expanded) {
+                    expanded = false;
+                    toDestroy.forEach(tile => {
+                        if (tile.special === 'v8bomb') {
+                            tile.special = null;
+                            expanded = true;
+                            sound.playObstacleBreak();
+                            triggerBoardShake();
+                            if (fxEngine) fxEngine.spawnShockwave(tile.r, tile.c, '#f97316', 1.25);
+                            for (let dr = -1; dr <= 1; dr++) {
+                                for (let dc = -1; dc <= 1; dc++) {
+                                    const nr = tile.r + dr, nc = tile.c + dc;
+                                    if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS && board[nr][nc]) {
+                                        const target = board[nr][nc];
+                                        if (target.obstacle) blastDamagedTiles.add(target);
+                                        else toDestroy.add(target);
+                                    }
+                                }
+                            }
+                        } else if (tile.special === 'twinturbo') {
+                            tile.special = null;
+                            expanded = true;
+                            sound.playObstacleBreak();
+                            triggerBoardShake();
+                            const horiz = Math.random() > 0.5;
+                            if (fxEngine) fxEngine.spawnExhaustWave(horiz ? tile.r : tile.c, horiz, false);
+                            if (horiz) {
+                                for (let c = 0; c < GRID_COLS; c++) {
+                                    if (board[tile.r][c]) {
+                                        if (board[tile.r][c].obstacle) blastDamagedTiles.add(board[tile.r][c]);
+                                        else toDestroy.add(board[tile.r][c]);
+                                    }
+                                }
+                            } else {
+                                for (let r = 0; r < GRID_ROWS; r++) {
+                                    if (board[r][tile.c]) {
+                                        if (board[r][tile.c].obstacle) blastDamagedTiles.add(board[r][tile.c]);
+                                        else toDestroy.add(board[r][tile.c]);
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                thermalMatchedTiles.forEach(tt => {
+                    if (!blastDamagedTiles.has(tt)) {
+                        damageObstacleOnTile(tt, false);
+                    }
+                });
+
+                adjacentObstacleTiles.forEach(ot => {
+                    if (!blastDamagedTiles.has(ot) && !thermalMatchedTiles.has(ot)) {
+                        damageObstacleOnTile(ot, false);
+                    }
+                });
+
+                blastDamagedTiles.forEach(bt => {
+                    const broken = damageObstacleOnTile(bt, true);
+                    if (broken) {
+                        toDestroy.add(bt);
+                    }
+                });
+
+                const destroyedArr = Array.from(toDestroy);
+                if (destroyedArr.length > saveData.maxSingleClear) {
+                    saveData.maxSingleClear = destroyedArr.length;
+                }
+
+                let clearedOilCount = 0;
+                destroyedArr.forEach(t => {
+                    const partDef = MOTOR_PARTS[t.type];
+                    saveData[`parts_${partDef.key}`] = (saveData[`parts_${partDef.key}`] || 0) + 1;
+                    advanceMission('part', t.type, 1);
+
+                    if (oilGrid[t.r][t.c]) {
+                        oilGrid[t.r][t.c] = false;
+                        if (oilEls[t.r][t.c]) {
+                            oilEls[t.r][t.c].remove();
+                            oilEls[t.r][t.c] = null;
+                        }
+                        clearedOilCount++;
+                        if (fxEngine) fxEngine.spawnOilSplash(t.r, t.c);
+                    }
+
+                    t.el.classList.add('matched');
+                    if (fxEngine) fxEngine.spawnSparks(t.r, t.c, partDef.accent, 9);
+                    board[t.r][t.c] = null;
+                });
+
+                if (clearedOilCount > 0) {
+                    sound.playObstacleBreak();
+                    saveData.obstaclesCleared += clearedOilCount;
+                    advanceMission('oil', null, clearedOilCount);
+                }
+
+                const gainedHP = destroyedArr.length * 45 * comboCount + clearedOilCount * 65;
+                score += gainedHP;
+                saveData.totalHpEarned += gainedHP;
+                if (score > saveData.highScore) saveData.highScore = score;
+
+                addNitroEnergy(destroyedArr.length * 4.2 + (comboCount - 1) * 3);
+
+                updateHUD();
+                renderMissions();
+                checkAchievements();
+
+                const midTile = destroyedArr[Math.floor(destroyedArr.length / 2)];
+                if (midTile && fxEngine) {
+                    const txt = comboCount >= 3
+                        ? `KESİCİ KOMBO ${comboCount}x! +${gainedHP}`
+                        : comboCount === 2
+                            ? `TURBO KOMBO 2x! +${gainedHP}`
+                            : `+${gainedHP} HP`;
+                    fxEngine.spawnFloatingPopup(midTile.r, midTile.c, txt, comboCount >= 3 ? '#f87171' : comboCount === 2 ? '#fbbf24' : '#ffffff', comboCount > 1);
+                }
+
+                await sleep(getAnimDelay(240));
+                destroyedArr.forEach(t => {
+                    if (t.el && t.el.parentNode) t.el.remove();
+                });
+
+                specialsToSpawn.forEach(sp => {
+                    if (!board[sp.r][sp.c] && currentStageConfig.mask[sp.r][sp.c]) {
+                        const newSp = createPartTile(sp.type, sp.r, sp.c, sp.special, null, 0, true);
+                        board[sp.r][sp.c] = newSp;
+                        gridArea.appendChild(newSp.el);
+                    }
+                });
+
+                await applyGravityAndRefill();
+                swappedTiles = [];
+                currentGroups = findAllMatches();
+            }
+        }
+
+        function addNitroEnergy(amount) {
+            if (!currentStageConfig) return;
+            const req = currentStageConfig.nitroRequiredEnergy;
+            const wasReady = nitroEnergy >= req;
+            nitroEnergy = Math.min(req, nitroEnergy + amount);
+            updateNitroUI();
+
+            if (!wasReady && nitroEnergy >= req) {
+                startNitroLeakTimer();
+            }
+        }
+
+        function startNitroLeakTimer() {
+            stopNitroLeakTimer();
+            const totalSec = currentStageConfig.nitroLeakDurationSec;
+            nitroLeakRemaining = totalSec;
+
+            const leakWrapper = document.getElementById('nitro-leak-wrapper');
+            const leakSecEl = document.getElementById('ui-nitro-leak-sec');
+            const leakBarEl = document.getElementById('ui-nitro-leak-bar');
+
+            leakWrapper.classList.remove('hidden');
+            leakSecEl.textContent = `${nitroLeakRemaining.toFixed(1)}s`;
+            leakBarEl.style.width = '100%';
+
+            nitroLeakInterval = setInterval(() => {
+                if (stageEnded || isNitroTimingActive) return;
+
+                nitroLeakRemaining -= 0.1;
+                if (nitroLeakRemaining <= 0) {
+                    stopNitroLeakTimer();
+                    nitroEnergy = Math.round(currentStageConfig.nitroRequiredEnergy * 0.35);
+                    isNitroTargeting = false;
+                    boardWrapper.classList.remove('nitro-targeting');
+                    uiNitroHint.classList.add('hidden');
+                    sound.playTurboBlowoff(false);
+                    uiStatusMsg.textContent = '💨 Nitro basıncı kaçtı! Tekrar doldurmalısın.';
+                    updateNitroUI();
+                } else {
+                    leakSecEl.textContent = `${nitroLeakRemaining.toFixed(1)}s`;
+                    leakBarEl.style.width = `${Math.max(0, (nitroLeakRemaining / totalSec) * 100)}%`;
+                }
+            }, 100);
+        }
+
+        function stopNitroLeakTimer() {
+            if (nitroLeakInterval) {
+                clearInterval(nitroLeakInterval);
+                nitroLeakInterval = null;
+            }
+            const leakWrapper = document.getElementById('nitro-leak-wrapper');
+            if (leakWrapper) leakWrapper.classList.add('hidden');
+        }
+
+        function openNitroTimingMiniGame() {
+            if (isBusy || stageEnded || isNitroTimingActive) return;
+            if (nitroEnergy < currentStageConfig.nitroRequiredEnergy) return;
+
+            stopNitroLeakTimer();
+            isNitroTimingActive = true;
+            timingNeedlePos = 0;
+            timingNeedleDir = 1;
+
+            const spotWidth = Math.max(16, 26 - Math.floor(currentStageConfig.stageNum * 0.6));
+            const spotLeft = 50 - spotWidth / 2;
+            const spotEl = document.getElementById('timing-sweet-spot');
+            spotEl.style.left = `${spotLeft}%`;
+            spotEl.style.width = `${spotWidth}%`;
+
+            document.getElementById('nitro-timing-overlay').classList.remove('hidden');
+
+            const speedPerFrame = 2.1 + Math.min(1.4, currentStageConfig.stageNum * 0.08);
+            const startTime = performance.now();
+
+            const step = (now) => {
+                if (!isNitroTimingActive) return;
+
+                timingNeedlePos += timingNeedleDir * speedPerFrame;
+                if (timingNeedlePos >= 100) {
+                    timingNeedlePos = 100;
+                    timingNeedleDir = -1;
+                } else if (timingNeedlePos <= 0) {
+                    timingNeedlePos = 0;
+                    timingNeedleDir = 1;
+                }
+
+                document.getElementById('timing-needle').style.left = `${timingNeedlePos}%`;
+
+                if (now - startTime >= 1800) {
+                    lockNitroTiming();
+                    return;
+                }
+                timingAnimId = requestAnimationFrame(step);
+            };
+            timingAnimId = requestAnimationFrame(step);
+        }
+
+        function closeNitroTimingOverlay() {
+            isNitroTimingActive = false;
+            if (timingAnimId) {
+                cancelAnimationFrame(timingAnimId);
+                timingAnimId = null;
+            }
+            const ov = document.getElementById('nitro-timing-overlay');
+            if (ov) ov.classList.add('hidden');
+        }
+
+        function lockNitroTiming() {
+            if (!isNitroTimingActive) return;
+
+            const spotEl = document.getElementById('timing-sweet-spot');
+            const spotLeft = parseFloat(spotEl.style.left);
+            const spotWidth = parseFloat(spotEl.style.width);
+
+            const hitSweetSpot = timingNeedlePos >= spotLeft && timingNeedlePos <= (spotLeft + spotWidth);
+            closeNitroTimingOverlay();
+
+            isSuperNitroArmed = hitSweetSpot;
+            isNitroTargeting = true;
+            boardWrapper.classList.add('nitro-targeting');
+            uiNitroHint.classList.remove('hidden');
+
+            if (hitSweetSpot) {
+                saveData.perfectNitros++;
+                sound.playSuperNitroRoar();
+                uiNitroHint.textContent = '🔥 TAM KESİCİ YAKALANDI! Süper 3x3 + Satır/Sütun Alevi için hedef seç!';
+                uiStatusMsg.textContent = '🔥 KIRMIZI BÖLGE YAKALANDI! Tahtada hedefe dokun!';
+            } else {
+                sound.revEngine(4800, false);
+                sound.playTurboBlowoff(false);
+                uiNitroHint.textContent = '🎯 Satır + Sütun egzoz patlaması için hedefe dokun!';
+                uiStatusMsg.textContent = '🚀 Nitro hazır! Patlatmak istediğin kesişime dokun.';
+            }
+
+            btnNitroLabel.textContent = 'HEDEF SEÇ (VEYA TEKRAR BAS)';
+            checkAchievements();
+        }
+
+        function handleNitroButtonClick() {
+            if (isBusy || stageEnded || isNitroTimingActive) return;
+            if (nitroEnergy < currentStageConfig.nitroRequiredEnergy) return;
+
+            if (isNitroTargeting) {
+                const best = findBestNitroTarget();
+                executeNitroBlast(best.r, best.c);
+            } else {
+                openNitroTimingMiniGame();
+            }
+        }
+
+        function findBestNitroTarget() {
+            let bestR = Math.floor(GRID_ROWS / 2);
+            let bestC = Math.floor(GRID_COLS / 2);
+            let maxVal = -1;
+
+            for (let r = 0; r < GRID_ROWS; r++) {
+                for (let c = 0; c < GRID_COLS; c++) {
+                    if (!currentStageConfig.mask[r][c]) continue;
+                    let val = 0;
+                    for (let cc = 0; cc < GRID_COLS; cc++) {
+                        if (board[r][cc]) val += (board[r][cc].obstacle ? 4 : 1) + (oilGrid[r][cc] ? 2 : 0);
+                    }
+                    for (let rr = 0; rr < GRID_ROWS; rr++) {
+                        if (board[rr][c]) val += (board[rr][c].obstacle ? 4 : 1) + (oilGrid[rr][c] ? 2 : 0);
+                    }
+                    if (val > maxVal) {
+                        maxVal = val;
+                        bestR = r;
+                        bestC = c;
+                    }
+                }
+            }
+            return { r: bestR, c: bestC };
+        }
+
+        async function executeNitroBlast(targetR, targetC) {
+            if (isBusy || nitroEnergy < currentStageConfig.nitroRequiredEnergy) return;
+
+            isBusy = true;
+            isNitroTargeting = false;
+            const superMode = isSuperNitroArmed;
+            isSuperNitroArmed = false;
+            nitroEnergy = 0;
+
+            boardWrapper.classList.remove('nitro-targeting');
+            uiNitroHint.classList.add('hidden');
+            updateNitroUI();
+
+            saveData.nitroFired++;
+            triggerBoardShake();
+
+            if (superMode) {
+                sound.playSuperNitroRoar();
+            } else {
+                sound.revEngine(5500, true);
+                sound.playExhaustPopAndBang(2);
+            }
+
+            if (fxEngine) {
+                fxEngine.spawnExhaustWave(targetR, true, superMode);
+                fxEngine.spawnExhaustWave(targetC, false, superMode);
+                fxEngine.spawnShockwave(targetR, targetC, superMode ? '#ef4444' : '#f97316', superMode ? 1.45 : 1.05);
+            }
+
+            const affectedTiles = new Set();
+
+            for (let cc = 0; cc < GRID_COLS; cc++) {
+                if (board[targetR][cc]) affectedTiles.add(board[targetR][cc]);
+            }
+            for (let rr = 0; rr < GRID_ROWS; rr++) {
+                if (board[rr][targetC]) affectedTiles.add(board[rr][targetC]);
+            }
+
+            if (superMode) {
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        const nr = targetR + dr, nc = targetC + dc;
+                        if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS && board[nr][nc]) {
+                            affectedTiles.add(board[nr][nc]);
+                        }
+                    }
+                }
+            }
+
+            const toDestroy = [];
+            affectedTiles.forEach(t => {
+                if (t.obstacle) {
+                    if (superMode) {
+                        const obsType = t.obstacle.type;
+                        saveData.obstaclesCleared += t.obstacle.hp;
+                        t.obstacle = null;
+                        renderTileObstacle(t);
+                        advanceMission(obsType, null, 1);
+                        toDestroy.push(t);
+                    } else {
+                        const broken = damageObstacleOnTile(t, true);
+                        if (broken) toDestroy.push(t);
+                    }
+                } else {
+                    toDestroy.push(t);
+                }
+            });
+
+            if (toDestroy.length > saveData.maxSingleClear) {
+                saveData.maxSingleClear = toDestroy.length;
+            }
+
+            let clearedOil = 0;
+            toDestroy.forEach(t => {
+                const partDef = MOTOR_PARTS[t.type];
+                saveData[`parts_${partDef.key}`] = (saveData[`parts_${partDef.key}`] || 0) + 1;
+                advanceMission('part', t.type, 1);
+
+                if (oilGrid[t.r][t.c]) {
+                    oilGrid[t.r][t.c] = false;
+                    if (oilEls[t.r][t.c]) {
+                        oilEls[t.r][t.c].remove();
+                        oilEls[t.r][t.c] = null;
+                    }
+                    clearedOil++;
+                }
+
+                t.el.classList.add('matched');
+                if (fxEngine) fxEngine.spawnSparks(t.r, t.c, superMode ? '#fef08a' : '#f97316', 11);
+                board[t.r][t.c] = null;
+            });
+
+            if (clearedOil > 0) {
+                saveData.obstaclesCleared += clearedOil;
+                advanceMission('oil', null, clearedOil);
+            }
+
+            const blastScore = toDestroy.length * (superMode ? 75 : 55);
+            score += blastScore;
+            saveData.totalHpEarned += blastScore;
+            if (score > saveData.highScore) saveData.highScore = score;
+
+            if (fxEngine) {
+                const label = superMode ? `KESİCİ SÜPER PATLAMA! +${blastScore}` : `EGZOZ PATLAMASI! +${blastScore}`;
+                fxEngine.spawnFloatingPopup(targetR, targetC, label, superMode ? '#fef08a' : '#fb923c', true);
+            }
+
+            updateHUD();
+            renderMissions();
+            checkAchievements();
+
+            await sleep(getAnimDelay(300));
+            toDestroy.forEach(t => t.el.remove());
+
+            await applyGravityAndRefill();
+            const cascade = findAllMatches();
+            if (cascade.length > 0) {
+                await resolveBoardCascade(cascade, []);
+            }
+
+            await checkPostTurnState();
+            isBusy = false;
+            if (!stageEnded) resetHintTimer();
+        }
+
+        async function applyGravityAndRefill() {
+            for (let c = 0; c < GRID_COLS; c++) {
+                const validRows = [];
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    if (currentStageConfig.mask[r][c]) {
+                        validRows.push(r);
+                    }
+                }
+                if (validRows.length === 0) continue;
+
+                const existingTiles = [];
+                for (let i = validRows.length - 1; i >= 0; i--) {
+                    const r = validRows[i];
+                    if (board[r][c]) {
+                        existingTiles.push(board[r][c]);
+                        board[r][c] = null;
+                    }
+                }
+
+                let writeIdx = validRows.length - 1;
+                for (const tile of existingTiles) {
+                    const targetR = validRows[writeIdx];
+                    board[targetR][c] = tile;
+                    if (tile.r !== targetR) {
+                        tile.r = targetR;
+                        tile.el.classList.add('dropping');
+                        tile.el.style.top = cellTopPct(targetR);
+                        setTimeout(() => {
+                            tile.el.classList.remove('dropping');
+                            tile.el.classList.add('landed');
+                            setTimeout(() => tile.el.classList.remove('landed'), getAnimDelay(270));
+                        }, getAnimDelay(320));
+                    }
+                    writeIdx--;
+                }
+
+                let spawnStep = 1;
+                for (let i = writeIdx; i >= 0; i--) {
+                    const targetR = validRows[i];
+                    const randType = Math.floor(Math.random() * currentStageConfig.activePartCount);
+                    const newTile = createPartTile(randType, targetR, c, null, null, -spawnStep, false);
+                    board[targetR][c] = newTile;
+                    gridArea.appendChild(newTile.el);
+                    spawnStep++;
+                }
+            }
+
+            await sleep(getAnimDelay(330));
+        }
+
+        async function checkPostTurnState() {
+            persistSaveData();
+
+            const allMissionsDone = currentStageConfig.missions.every(m => m.current >= m.target);
+            if (allMissionsDone) {
+                stageEnded = true;
+                stopNitroLeakTimer();
+                closeNitroTimingOverlay();
+                clearHints();
+
+                const moveBonus = movesLeft * 150;
+                score += moveBonus;
+                saveData.totalHpEarned += moveBonus;
+                if (score > saveData.highScore) saveData.highScore = score;
+
+                const [s1, s2, s3] = currentStageConfig.starThresholds;
+                let earnedStars = 1;
+                if (score >= s3) earnedStars = 3;
+                else if (score >= s2) earnedStars = 2;
+
+                const lvl = currentStageConfig.stageNum;
+                const prev = saveData.levelProgress[lvl] || { stars: 0, bestScore: 0 };
+                saveData.levelProgress[lvl] = {
+                    stars: Math.max(prev.stars, earnedStars),
+                    bestScore: Math.max(prev.bestScore, score)
+                };
+
+                saveData.stagesCleared++;
+                if (lvl + 1 > saveData.maxUnlockedLevel) {
+                    saveData.maxUnlockedLevel = lvl + 1;
+                }
+
+                persistSaveData();
+                checkAchievements();
+                updateHUD();
+
+                sound.playStageClear();
+                showStageModal(true, moveBonus, earnedStars);
+                return;
+            }
+
+            if (movesLeft <= 0) {
+                stageEnded = true;
+                stopNitroLeakTimer();
+                closeNitroTimingOverlay();
+                clearHints();
+                sound.playInvalid();
+                showStageModal(false, 0, 0);
+                return;
+            }
+
+            if (!findFirstValidMove()) {
+                uiStatusMsg.textContent = '⚠️ Hamle kalmadı! Parçalar yeniden diziliyor...';
+                await sleep(500);
+                await shuffleBoard();
+            }
+        }
+
+        function showStageModal(isWin, moveBonus, earnedStars) {
+            const icon = document.getElementById('overlay-icon');
+            const starsEl = document.getElementById('overlay-stars');
+            const sub = document.getElementById('overlay-subtitle');
+            const title = document.getElementById('overlay-title');
+            const desc = document.getElementById('overlay-desc');
+            const btnPrimary = document.getElementById('overlay-btn-primary');
+            const btnMenu = document.getElementById('overlay-btn-menu');
+
+            btnMenu.onclick = () => switchScreen('screen-main-menu');
+
+            if (isWin) {
+                icon.textContent = '🏆';
+                starsEl.classList.remove('hidden');
+                starsEl.innerHTML = [1, 2, 3].map(s =>
+                    `<span class="${s <= earnedStars ? 'text-amber-400 drop-shadow-lg scale-110' : 'text-slate-700'}">★</span>`
+                ).join('');
+                sub.textContent = `BÖLÜM ${currentStageConfig.stageNum} TAMAMLANDI`;
+                sub.className = 'text-xs font-display font-bold uppercase tracking-widest text-emerald-400 mb-1';
+                title.textContent = 'MOTOR REVİZYONU BAŞARILI!';
+                desc.innerHTML = `Dyno Gücü: <strong class="text-white">${score.toLocaleString('tr-TR')} HP</strong>` +
+                    (moveBonus > 0 ? `<br><span class="text-xs text-amber-300">(+${moveBonus} HP Kalan Hamle Bonusu)</span>` : '');
+                btnPrimary.textContent = `BÖLÜM ${currentStageConfig.stageNum + 1}'E GEÇ ➔`;
+                btnPrimary.onclick = () => startStage(currentStageConfig.stageNum + 1);
+            } else {
+                icon.textContent = '🔧';
+                starsEl.classList.add('hidden');
+                sub.textContent = `BÖLÜM ${currentStageConfig.stageNum} BAŞARISIZ`;
+                sub.className = 'text-xs font-display font-bold uppercase tracking-widest text-rose-400 mb-1';
+                title.textContent = 'HAMLELER TÜKENDİ!';
+                desc.textContent = 'Revizyon görevleri tamamlanamadı. Motoru tekrar teste al!';
+                btnPrimary.textContent = 'BÖLÜMÜ TEKRAR DENE 🔄';
+                btnPrimary.onclick = () => startStage(currentStageConfig.stageNum);
+            }
+
+            boardOverlay.classList.remove('hidden');
+        }
+
+        function findFirstValidMove() {
+            for (let r = 0; r < GRID_ROWS; r++) {
+                for (let c = 0; c < GRID_COLS; c++) {
+                    const t = board[r][c];
+                    if (!isTileMovable(t)) continue;
+
+                    if (c + 1 < GRID_COLS && isTileMovable(board[r][c + 1])) {
+                        swapLogicOnly(r, c, r, c + 1);
+                        const ok = findAllMatches().length > 0;
+                        swapLogicOnly(r, c, r, c + 1);
+                        if (ok) return [t, board[r][c + 1]];
+                    }
+                    if (r + 1 < GRID_ROWS && isTileMovable(board[r + 1][c])) {
+                        swapLogicOnly(r, c, r + 1, c);
+                        const ok = findAllMatches().length > 0;
+                        swapLogicOnly(r, c, r + 1, c);
+                        if (ok) return [t, board[r + 1][c]];
+                    }
+                }
+            }
+            return null;
+        }
+
+        function swapLogicOnly(r1, c1, r2, c2) {
+            const tmp = board[r1][c1];
+            board[r1][c1] = board[r2][c2];
+            board[r2][c2] = tmp;
+        }
+
+        async function shuffleBoard() {
+            const movableTiles = [];
+            const coords = [];
+
+            for (let r = 0; r < GRID_ROWS; r++) {
+                for (let c = 0; c < GRID_COLS; c++) {
+                    if (isTileMovable(board[r][c])) {
+                        movableTiles.push(board[r][c]);
+                        coords.push({ r, c });
+                    }
+                }
+            }
+
+            let tries = 0;
+            do {
+                for (let i = movableTiles.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [movableTiles[i], movableTiles[j]] = [movableTiles[j], movableTiles[i]];
+                }
+                coords.forEach((pos, idx) => {
+                    const tile = movableTiles[idx];
+                    board[pos.r][pos.c] = tile;
+                    tile.r = pos.r;
+                    tile.c = pos.c;
+                });
+                tries++;
+            } while ((findAllMatches().length > 0 || !findFirstValidMove()) && tries < 45);
+
+            movableTiles.forEach(t => {
+                t.el.style.top = cellTopPct(t.r);
+                t.el.style.left = cellLeftPct(t.c);
+            });
+
+            uiStatusMsg.textContent = 'Parçalar yeniden dizildi!';
+            await sleep(getAnimDelay(310));
+        }
+
+        function resetHintTimer() {
+            clearTimeout(hintTimeout);
+            hintTimeout = setTimeout(() => {
+                if (isBusy || stageEnded || isNitroTargeting || isNitroTimingActive) return;
+                const pair = findFirstValidMove();
+                if (pair) {
+                    pair.forEach(t => t.el.classList.add('hint-glow'));
+                }
+            }, 4000);
+        }
+
+        function clearHints() {
+            clearTimeout(hintTimeout);
+            document.querySelectorAll('.hint-glow').forEach(el => el.classList.remove('hint-glow'));
+        }
+
+        function triggerBoardShake() {
+            if (!saveData.settings.screenShake) return;
+            boardWrapper.classList.remove('shake-board');
+            void boardWrapper.offsetWidth;
+            boardWrapper.classList.add('shake-board');
+        }
+
+        function advanceMission(type, partId, amount) {
+            if (!currentStageConfig) return;
+            currentStageConfig.missions.forEach(m => {
+                if (m.type === type && (type !== 'part' || m.partId === partId)) {
+                    m.current = Math.min(m.target, m.current + amount);
+                }
+            });
+        }
+
+        function renderMissions() {
+            uiMissionsList.innerHTML = '';
+            currentStageConfig.missions.forEach(m => {
+                const done = m.current >= m.target;
+                let iconHtml = '';
+
+                if (m.type === 'part') {
+                    iconHtml = `<div class="w-7 h-7 shrink-0">${MOTOR_PARTS[m.partId].svg}</div>`;
+                } else if (m.type === 'oil') {
+                    iconHtml = `<div class="w-7 h-7 rounded-lg bg-slate-900 border border-sky-400/40 flex items-center justify-center text-sm shrink-0">🛢️</div>`;
+                } else if (m.type === 'rust') {
+                    iconHtml = `<div class="w-7 h-7 rounded-lg bg-amber-950 border border-amber-500/50 flex items-center justify-center text-sm shrink-0">⛓️</div>`;
+                } else if (m.type === 'bolt') {
+                    iconHtml = `<div class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-400/50 flex items-center justify-center text-sm shrink-0">🔩</div>`;
+                } else if (m.type === 'thermal') {
+                    iconHtml = `<div class="w-7 h-7 rounded-lg bg-red-950 border border-red-500/50 flex items-center justify-center text-sm shrink-0">🔥</div>`;
+                } else if (m.type === 'steel') {
+                    iconHtml = `<div class="w-7 h-7 rounded-lg bg-sky-950 border border-sky-400/60 flex items-center justify-center text-sm shrink-0">🛡️</div>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = `flex items-center justify-between px-3 py-2 rounded-xl border transition ${
+                    done
+                        ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
+                        : 'bg-slate-900/75 border-slate-700/70 text-slate-200'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        ${iconHtml}
+                        <span class="text-xs font-bold truncate ${done ? 'line-through opacity-75' : ''}">${m.label}</span>
+                    </div>
+                    <div class="text-xs font-display font-bold shrink-0 ml-2 px-2 py-0.5 rounded-md ${
+                        done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-amber-300'
+                    }">
+                        ${done ? '✓ TAMAM' : `${m.current} / ${m.target}`}
+                    </div>
+                `;
+                uiMissionsList.appendChild(card);
+            });
+        }
+
+        function updateHUD() {
+            uiScore.innerHTML = `${score.toLocaleString('tr-TR')} <span class="text-xs text-amber-400">HP</span>`;
+
+            if (currentStageConfig) {
+                const [s1, s2, s3] = currentStageConfig.starThresholds;
+                document.getElementById('hud-star-1').className = score >= s1 ? 'text-amber-400' : 'text-slate-600';
+                document.getElementById('hud-star-2').className = score >= s2 ? 'text-amber-400' : 'text-slate-600';
+                document.getElementById('hud-star-3').className = score >= s3 ? 'text-amber-400' : 'text-slate-600';
+            }
+
+            uiMoves.textContent = movesLeft;
+            uiMoves.className = movesLeft <= 5
+                ? 'text-xl sm:text-2xl font-display font-bold text-rose-500 animate-pulse mt-0.5'
+                : 'text-xl sm:text-2xl font-display font-bold text-emerald-400 mt-0.5';
+
+            const mult = (1 + Math.max(0, comboCount - 1) * 0.5).toFixed(1);
+            uiCombo.textContent = `${mult}x`;
+            document.getElementById('ui-highscore').textContent = saveData.highScore.toLocaleString('tr-TR');
+
+            if (comboCount >= 3) {
+                uiStatusMsg.textContent = `🔥 KESİCİYE GİRDİ! ${comboCount}x Egzoz Patlaması!`;
+            } else if (comboCount === 2) {
+                uiStatusMsg.textContent = `⚡ 2x Turbo Basıncı Yükseldi!`;
+            }
+        }
+
+        function updateNitroUI() {
+            const req = currentStageConfig ? currentStageConfig.nitroRequiredEnergy : 110;
+            const pct = Math.min(100, Math.floor((nitroEnergy / req) * 100));
+            uiNitroPct.textContent = `%${pct}`;
+            uiNitroBar.style.width = `${pct}%`;
+
+            if (pct >= 100) {
+                btnFireNitro.disabled = false;
+                btnFireNitro.className = 'w-full py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm tracking-wide uppercase transition flex items-center justify-center gap-2 bg-gradient-to-r from-orange-600 via-red-600 to-amber-500 text-white cursor-pointer nitro-ready-btn';
+                btnNitroLabel.textContent = isNitroTargeting ? 'HEDEF SEÇ (VEYA TEKRAR BAS)' : 'NİTRO ATEŞLE!';
+            } else {
+                btnFireNitro.disabled = true;
+                btnFireNitro.className = 'w-full py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm tracking-wide uppercase transition flex items-center justify-center gap-2 bg-slate-800/90 text-slate-500 border border-slate-700/60 cursor-not-allowed';
+                btnNitroLabel.textContent = 'NİTRO DOLDURULUYOR...';
+            }
+        }
+
+        function openAchievementsModal() {
+            const grid = document.getElementById('achievements-grid');
+            grid.innerHTML = '';
+
+            ACHIEVEMENTS_DEF.forEach(ach => {
+                const isUnlocked = saveData.unlockedAchievements.includes(ach.id);
+                const currVal = Math.min(ach.target, saveData[ach.stat] || 0);
+                const pct = Math.floor((currVal / ach.target) * 100);
+
+                const item = document.createElement('div');
+                item.className = `p-3 rounded-2xl border flex items-center gap-3 ${
+                    isUnlocked
+                        ? 'bg-amber-950/25 border-amber-500/45'
+                        : 'bg-slate-900/70 border-slate-800 opacity-85'
+                }`;
+
+                item.innerHTML = `
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shrink-0 ${
+                        isUnlocked ? 'bg-amber-500/20 border border-amber-400/50' : 'bg-slate-800 grayscale'
+                    }">
+                        ${ach.icon}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-sm font-bold ${isUnlocked ? 'text-amber-300' : 'text-slate-200'} truncate">${ach.title}</span>
+                            <span class="text-[11px] font-display font-bold ${isUnlocked ? 'text-emerald-400' : 'text-slate-400'} shrink-0">
+                                ${isUnlocked ? '✓ AÇILDI' : `${currVal} / ${ach.target}`}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 truncate mt-0.5">${ach.desc}</p>
+                        <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mt-2">
+                            <div class="h-full rounded-full ${isUnlocked ? 'bg-emerald-400' : 'bg-amber-500'}" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(item);
+            });
+
+            document.getElementById('modal-achievements').classList.remove('hidden');
+        }
+
+        let resetConfirmArmed = false;
+        let resetConfirmTimer = null;
+
+        function setupEventListeners() {
+            document.getElementById('menu-btn-play').addEventListener('click', () => {
+                sound.init();
+                sound.startEngine();
+                switchScreen('screen-game');
+                startStage(saveData.maxUnlockedLevel || 1);
+            });
+
+            document.getElementById('menu-btn-levels').addEventListener('click', () => {
+                switchScreen('screen-level-select');
+            });
+
+            document.getElementById('menu-btn-achievements').addEventListener('click', openAchievementsModal);
+            document.getElementById('menu-btn-settings').addEventListener('click', () => {
+                applySettingsToDOM();
+                document.getElementById('modal-settings').classList.remove('hidden');
+            });
+
+            document.getElementById('levels-btn-back').addEventListener('click', () => switchScreen('screen-main-menu'));
+            document.getElementById('levels-prev-page').addEventListener('click', () => {
+                if (levelsPage > 0) {
+                    levelsPage--;
+                    renderLevelSelectGrid();
+                }
+            });
+            document.getElementById('levels-next-page').addEventListener('click', () => {
+                levelsPage++;
+                renderLevelSelectGrid();
+            });
+
+            document.getElementById('game-btn-menu').addEventListener('click', () => {
+                switchScreen('screen-main-menu');
+            });
+            document.getElementById('btn-achievements').addEventListener('click', openAchievementsModal);
+            document.getElementById('game-btn-settings').addEventListener('click', () => {
+                applySettingsToDOM();
+                document.getElementById('modal-settings').classList.remove('hidden');
+            });
+            document.getElementById('btn-howto').addEventListener('click', () => {
+                document.getElementById('modal-info').classList.remove('hidden');
+            });
+            document.getElementById('btn-restart-stage-quick').addEventListener('click', () => {
+                if (currentStageConfig) startStage(currentStageConfig.stageNum);
+            });
+
+            btnFireNitro.addEventListener('click', handleNitroButtonClick);
+            document.getElementById('btn-timing-lock').addEventListener('click', lockNitroTiming);
+
+            const closeSettings = () => document.getElementById('modal-settings').classList.add('hidden');
+            document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+            document.getElementById('btn-settings-done').addEventListener('click', closeSettings);
+
+            document.getElementById('set-engine-volume').addEventListener('input', (e) => {
+                saveData.settings.engineVolume = Number(e.target.value);
+                document.getElementById('set-engine-vol-label').textContent = `%${saveData.settings.engineVolume}`;
+                sound.updateVolume();
+                persistSaveData();
+            });
+
+            document.getElementById('set-sfx-volume').addEventListener('input', (e) => {
+                saveData.settings.sfxVolume = Number(e.target.value);
+                document.getElementById('set-sfx-vol-label').textContent = `%${saveData.settings.sfxVolume}`;
+                persistSaveData();
+            });
+
+            document.getElementById('set-shake-toggle').addEventListener('click', () => {
+                saveData.settings.screenShake = !saveData.settings.screenShake;
+                persistSaveData();
+                applySettingsToDOM();
+            });
+
+            document.getElementById('set-speed-toggle').addEventListener('click', () => {
+                saveData.settings.animSpeedFast = !saveData.settings.animSpeedFast;
+                persistSaveData();
+                applySettingsToDOM();
+            });
+
+            document.getElementById('set-particles-toggle').addEventListener('click', () => {
+                saveData.settings.particlesHigh = !saveData.settings.particlesHigh;
+                persistSaveData();
+                applySettingsToDOM();
+            });
+
+            const resetBtn = document.getElementById('set-reset-save');
+            resetBtn.addEventListener('click', () => {
+                if (!resetConfirmArmed) {
+                    resetConfirmArmed = true;
+                    resetBtn.textContent = 'EMİN MİSİN? BAS!';
+                    resetBtn.classList.add('animate-pulse', 'bg-red-600');
+                    resetConfirmTimer = setTimeout(() => {
+                        resetConfirmArmed = false;
+                        resetBtn.textContent = 'SIFIRLA';
+                        resetBtn.classList.remove('animate-pulse', 'bg-red-600');
+                    }, 3500);
+                } else {
+                    clearTimeout(resetConfirmTimer);
+                    resetConfirmArmed = false;
+                    resetBtn.textContent = 'SIFIRLANDI ✓';
+                    resetBtn.classList.remove('animate-pulse', 'bg-red-600');
+
+                    const keptSettings = { ...saveData.settings };
+                    saveData = JSON.parse(JSON.stringify(DEFAULT_SAVE));
+                    saveData.settings = keptSettings;
+                    persistSaveData();
+                    updateAchievementBadgeCount();
+                    refreshMainMenuUI();
+
+                    setTimeout(() => {
+                        resetBtn.textContent = 'SIFIRLA';
+                        closeSettings();
+                        switchScreen('screen-main-menu');
+                    }, 700);
+                }
+            });
+
+            document.getElementById('btn-close-ach').addEventListener('click', () => document.getElementById('modal-achievements').classList.add('hidden'));
+            document.getElementById('btn-ach-ok').addEventListener('click', () => document.getElementById('modal-achievements').classList.add('hidden'));
+            document.getElementById('btn-close-info').addEventListener('click', () => document.getElementById('modal-info').classList.add('hidden'));
+            document.getElementById('btn-info-ok').addEventListener('click', () => document.getElementById('modal-info').classList.add('hidden'));
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSaveData();
+            fxEngine = new FXCanvasEngine();
+            fxEngine.updateAndRender();
+            updateAchievementBadgeCount();
+            setupEventListeners();
+            switchScreen('screen-main-menu');
+        });
+    </script>
+</body>
+</html>
