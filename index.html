@@ -84,7 +84,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 8px 10px;
+            padding: 4px 6px;
             position: relative;
             overflow: hidden;
         }
@@ -550,7 +550,7 @@
             </div>
         </div>
 
-        <!-- ORTA KISIM: DİNAMİK ÖLÇEKLENEN ESTETİK CNC OYUN TAHTASI (%89 FERAH ÖLÇEK) -->
+        <!-- ORTA KISIM: DİNAMİK ÖLÇEKLENEN ESTETİK CNC OYUN TAHTASI (%96 GENİŞ ÖLÇEK) -->
         <main id="board-stage">
             <div id="board-wrapper">
                 <span class="cnc-bolt cnc-bolt-tl"></span>
@@ -616,21 +616,21 @@
             </div>
         </main>
 
-        <!-- ALT KISIM: ORİJİNAL NİTRO ENJEKSİYON PANELİ -->
-        <footer id="game-bottom-section" class="shrink-0 garage-panel rounded-xl px-3 py-2 border border-orange-500/25 flex items-center justify-between gap-2.5">
+        <!-- ALT KISIM: BÜYÜTÜLMÜŞ VE DOLGUN NİTRO ENJEKSİYON PANELİ -->
+        <footer id="game-bottom-section" class="shrink-0 garage-panel rounded-2xl px-3.5 py-2.5 border border-orange-500/35 flex items-center justify-between gap-3">
             <div class="flex-1 min-w-0">
-                <div class="flex items-center justify-between text-[10px] font-display font-bold mb-1">
-                    <span class="text-orange-400 uppercase tracking-wider flex items-center gap-1">
-                        <span>🔥</span> <span id="ui-nitro-label">NITRO BASINCI</span>
+                <div class="flex items-center justify-between text-xs font-display font-bold mb-1.5">
+                    <span class="text-orange-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <span class="text-sm">🔥</span> <span id="ui-nitro-label">NITRO BASINCI</span>
                     </span>
-                    <span id="ui-nitro-pct" class="text-white">%0</span>
+                    <span id="ui-nitro-pct" class="text-white text-sm">%0</span>
                 </div>
-                <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700/80 p-0.5 shadow-inner">
                     <div id="ui-nitro-bar" class="h-full rounded-full transition-all duration-150 bg-gradient-to-r from-amber-500 via-orange-500 to-red-600" style="width: 0%"></div>
                 </div>
             </div>
 
-            <button id="btn-fire-nitro" disabled class="px-3.5 py-2 rounded-xl font-display font-bold text-xs tracking-wider uppercase transition bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed shrink-0">
+            <button id="btn-fire-nitro" disabled class="px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm tracking-wider uppercase transition bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed shrink-0">
                 NITRO ATEŞLE!
             </button>
         </footer>
@@ -1562,15 +1562,15 @@
     const cellLeftPct = c => `${(c / GRID_COLS) * 100}%`;
     const isTileMovable = t => t && (!t.obstacle || (t.obstacle.type !== 'bolt' && t.obstacle.type !== 'steel'));
 
-    /* Tahtayı orta sahnedeki boşluğun %89'una orantılı sığdırır (daha ferah kutucuklar + zarif boşluk) */
+    /* Tahtayı orta sahnedeki boşluğun %96'sına orantılı sığdırır (daha büyük kutucuklar + ekrana tam uyum) */
     function fitBoardToViewport() {
         const stage = document.getElementById('board-stage');
         if (!stage || !boardWrapper) return;
         const rect = stage.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
 
-        const availW = (rect.width - 20) * 0.89;
-        const availH = (rect.height - 16) * 0.89;
+        const availW = (rect.width - 28) * 0.96;
+        const availH = (rect.height - 28) * 0.96;
         const cellSize = Math.max(30, Math.floor(Math.min(availW / GRID_COLS, availH / GRID_ROWS)));
 
         const gridW = cellSize * GRID_COLS;
@@ -2148,12 +2148,12 @@
         const lbl = document.getElementById('ui-nitro-label');
         if (pct >= 100) {
             btn.disabled = false;
-            btn.className = 'px-3.5 py-2 rounded-xl font-display font-bold text-xs tracking-wider uppercase transition bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 text-white border border-amber-200 nitro-ready-btn cursor-pointer shrink-0';
+            btn.className = 'px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm tracking-wider uppercase transition bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 text-white border border-amber-200 nitro-ready-btn cursor-pointer shrink-0';
             btn.textContent = isNitroTargeting ? 'MERKEZİ PATLAT!' : '🔥 ATEŞLE!';
             lbl.textContent = nitroLeakRemaining > 0 ? `BASINÇ KAÇAĞI (${nitroLeakRemaining.toFixed(1)}s)` : 'NITRO HAZIR!';
         } else {
             btn.disabled = true;
-            btn.className = 'px-3.5 py-2 rounded-xl font-display font-bold text-xs tracking-wider uppercase transition bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed shrink-0';
+            btn.className = 'px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm tracking-wider uppercase transition bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed shrink-0';
             btn.textContent = 'NITRO ATEŞLE!';
             lbl.textContent = 'NITRO BASINCI';
         }
