@@ -1,49 +1,49 @@
 name: APK Olustur
 
 on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+push:
+branches: [ main ]
+workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Dosyalari Al
-        uses: actions/checkout@v4
+build:
+runs-on: ubuntu-latest
+steps:
+- name: Dosyalari Al
+uses: actions/checkout@v4
 
-      - name: Node.js Kur
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
+  - name: Node.js Kur
+    uses: actions/setup-node@v4
+    with:
+      node-version: '20'
 
-      - name: Java 17 Kur
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
+  - name: Java 17 Kur
+    uses: actions/setup-java@v4
+    with:
+      distribution: 'temurin'
+      java-version: '17'
 
-      - name: Android Lisanslarini Onayla
-        run: |
-          mkdir -p "$ANDROID_HOME/licenses"
-          echo -e "\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$ANDROID_HOME/licenses/android-sdk-license"
-          echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
+  - name: Android Lisanslarini Onayla
+    run: |
+      mkdir -p "$ANDROID_HOME/licenses"
+      echo -e "\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$ANDROID_HOME/licenses/android-sdk-license"
+      echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
 
-      - name: Android Projesi Olustur ve APK Derle
-        run: |
-          mkdir -p www
-          cp index.html www/index.html
-          npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "Turbo Garaj" "com.turbogaraj.app" --web-dir www
-          npx cap add android
-          npx cap sync android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+  - name: Android Projesi Olustur ve APK Derle
+    run: |
+      mkdir -p www
+      cp index.html www/index.html
+      npm init -y
+      npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+      npx cap init "Turbo Garaj" "com.turbogaraj.app" --web-dir www
+      npx cap add android
+      npx cap sync android
+      cd android
+      chmod +x gradlew
+      ./gradlew assembleDebug
 
-      - name: APK Dosyasini Hazirla
-        uses: actions/upload-artifact@v4
-        with:
-          name: TurboGaraj-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+  - name: APK Dosyasini Hazirla
+    uses: actions/upload-artifact@v4
+    with:
+      name: TurboGaraj-APK
+      path: android/app/build/outputs/apk/debug/app-debug.apk
