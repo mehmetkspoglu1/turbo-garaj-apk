@@ -76,7 +76,7 @@
             pointer-events: none;
         }
 
-        /* Esnek Oyun Tahtası Sahnesi: Üst ve alt panellerle ferah boşluk bırakır */
+        /* Esnek Oyun Tahtası Sahnesi: Üst ve alt panellerle dengeli boşluk bırakır */
         #board-stage {
             flex: 1 1 0%;
             min-height: 0;
@@ -84,7 +84,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 10px 14px;
+            padding: 8px 10px;
             position: relative;
             overflow: hidden;
         }
@@ -504,53 +504,53 @@
     <!-- ======================================================================
          3. EKRAN: ORİJİNAL OYUN ALANI (100dvh MOBİL TAM SIĞMA ÖLÇEKLİ)
     ======================================================================= -->
-    <section id="screen-game" class="screen-view screen-hidden relative z-10 flex flex-col max-w-xl w-full mx-auto px-2 py-1.5 justify-between">
+    <section id="screen-game" class="screen-view screen-hidden relative z-10 flex flex-col max-w-xl w-full mx-auto px-2.5 py-2 justify-between">
         
-        <!-- ÜST KISIM: ORİJİNAL BÖLÜM BAŞLIĞI, HAMLE, SKOR VE REVİZYON GÖREVLERİ -->
-        <div id="game-top-section" class="shrink-0 flex flex-col gap-1.5">
+        <!-- ÜST KISIM: BÜYÜTÜLMÜŞ BÖLÜM BAŞLIĞI, HAMLE, SKOR VE REVİZYON GÖREVLERİ -->
+        <div id="game-top-section" class="shrink-0 flex flex-col gap-2">
             <!-- Üst Bilgi Barı -->
-            <header class="garage-panel rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1.5">
-                <div class="flex items-center gap-2 min-w-0">
-                    <button id="game-btn-menu" class="px-2 py-1 rounded-lg bg-slate-800 active:scale-95 text-slate-200 font-display font-bold text-[11px] uppercase border border-slate-600/50 shrink-0">
+            <header class="garage-panel rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button id="game-btn-menu" class="px-2.5 py-1.5 rounded-xl bg-slate-800 active:scale-95 text-slate-200 font-display font-bold text-xs uppercase border border-slate-600/60 shrink-0">
                         ⬅ Menü
                     </button>
-                    <div class="min-w-0">
+                    <div class="min-w-0 flex flex-col justify-center">
                         <div class="flex items-center gap-1.5">
-                            <span id="ui-stage-badge" class="text-[10px] font-display font-bold px-1.5 py-0.2 rounded bg-red-600/30 text-red-300 border border-red-500/40 uppercase shrink-0">BÖLÜM 1</span>
-                            <span id="ui-stage-name" class="text-xs font-bold text-amber-300 truncate">Soğuk Marş Kontrolü</span>
+                            <span id="ui-stage-badge" class="text-[11px] sm:text-xs font-display font-bold px-2 py-0.5 rounded-md bg-red-600/35 text-red-200 border border-red-500/50 uppercase shrink-0">BÖLÜM 1</span>
                         </div>
+                        <span id="ui-stage-name" class="text-xs sm:text-sm font-bold text-amber-300 truncate mt-0.5">Soğuk Marş Kontrolü</span>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <div class="bg-slate-900/90 border border-emerald-500/30 rounded-lg px-2 py-0.5 text-center">
-                        <div class="text-[8px] uppercase text-emerald-400 font-bold leading-tight">HAMLE</div>
-                        <div id="ui-moves" class="text-xs sm:text-sm font-display font-bold text-white leading-tight">24</div>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <div class="bg-slate-900/95 border border-emerald-500/40 rounded-xl px-2.5 py-1 text-center min-w-[54px]">
+                        <div class="text-[9px] uppercase text-emerald-400 font-bold tracking-wider leading-tight">HAMLE</div>
+                        <div id="ui-moves" class="text-sm sm:text-base font-display font-bold text-white leading-tight">24</div>
                     </div>
-                    <div class="bg-slate-900/90 border border-amber-500/30 rounded-lg px-2 py-0.5 text-center">
-                        <div class="text-[8px] uppercase text-amber-400 font-bold leading-tight">DYNO HP</div>
-                        <div id="ui-score" class="text-xs sm:text-sm font-display font-bold text-amber-300 leading-tight">0</div>
+                    <div class="bg-slate-900/95 border border-amber-500/40 rounded-xl px-2.5 py-1 text-center min-w-[66px]">
+                        <div class="text-[9px] uppercase text-amber-400 font-bold tracking-wider leading-tight">DYNO HP</div>
+                        <div id="ui-score" class="text-sm sm:text-base font-display font-bold text-amber-300 leading-tight">0</div>
                     </div>
-                    <button id="game-btn-mute" class="w-7 h-7 rounded-lg bg-slate-800 active:scale-95 text-slate-200 border border-slate-600/40 flex items-center justify-center text-xs shrink-0" title="Sesi Aç/Kapat">
+                    <button id="game-btn-mute" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 active:scale-95 text-slate-200 border border-slate-600/50 flex items-center justify-center text-sm shrink-0" title="Sesi Aç/Kapat">
                         🔊
                     </button>
-                    <button id="game-btn-settings" class="w-7 h-7 rounded-lg bg-slate-800 active:scale-95 text-slate-200 border border-slate-600/40 flex items-center justify-center text-xs shrink-0" title="Ayarlar">
+                    <button id="game-btn-settings" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 active:scale-95 text-slate-200 border border-slate-600/50 flex items-center justify-center text-sm shrink-0" title="Ayarlar">
                         ⚙️
                     </button>
                 </div>
             </header>
 
-            <!-- Orijinal Revizyon Görevleri Kartı -->
-            <div class="garage-panel rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <!-- Revizyon Görevleri Kartı -->
+            <div class="garage-panel rounded-2xl px-3 py-2 flex items-center justify-between gap-2.5">
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-xs">📋</span>
-                    <span class="text-[10px] font-display font-bold uppercase tracking-wider text-slate-300">GÖREVLER</span>
+                    <span class="text-sm">📋</span>
+                    <span class="text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider text-slate-200">GÖREVLER</span>
                 </div>
-                <div id="ui-missions-list" class="flex items-center gap-1.5 overflow-x-auto"></div>
+                <div id="ui-missions-list" class="flex items-center gap-2 overflow-x-auto py-0.5"></div>
             </div>
         </div>
 
-        <!-- ORTA KISIM: DİNAMİK ÖLÇEKLENEN ESTETİK CNC OYUN TAHTASI (%76 KOMPAKT) -->
+        <!-- ORTA KISIM: DİNAMİK ÖLÇEKLENEN ESTETİK CNC OYUN TAHTASI (%89 FERAH ÖLÇEK) -->
         <main id="board-stage">
             <div id="board-wrapper">
                 <span class="cnc-bolt cnc-bolt-tl"></span>
@@ -1196,27 +1196,27 @@
     const MOTOR_PARTS = [
         {
             id: 0, key: 'turbo', name: 'Garret Turbo', accent: '#38bdf8',
-            svg: `<svg viewBox="0 0 40 40" class="w-4/5 h-4/5"><path fill="#94a3b8" d="M19 6C10.7 6 4 12.7 4 21s6.7 15 15 15c6.9 0 12.7-4.6 14.4-11H36v-9H22.5C21.5 10.3 20.4 6 19 6z"/><circle cx="18" cy="21" r="9.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><path stroke="#e2e8f0" stroke-width="1.6" d="M18 13v16M10 21h16M12.5 15.5l11 11M23.5 15.5l-11 11"/><circle cx="18" cy="21" r="3" fill="#ef4444" stroke="#fff" stroke-width="1"/></svg>`
+            svg: `<svg viewBox="0 0 40 40" class="w-[86%] h-[86%]"><path fill="#94a3b8" d="M19 6C10.7 6 4 12.7 4 21s6.7 15 15 15c6.9 0 12.7-4.6 14.4-11H36v-9H22.5C21.5 10.3 20.4 6 19 6z"/><circle cx="18" cy="21" r="9.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><path stroke="#e2e8f0" stroke-width="1.6" d="M18 13v16M10 21h16M12.5 15.5l11 11M23.5 15.5l-11 11"/><circle cx="18" cy="21" r="3" fill="#ef4444" stroke="#fff" stroke-width="1"/></svg>`
         },
         {
             id: 1, key: 'piston', name: 'Dövme Piston', accent: '#f97316',
-            svg: `<svg viewBox="0 0 40 40" class="w-4/5 h-4/5"><path fill="#64748b" d="M17.5 19h5l1.5 13h-8z"/><circle cx="20" cy="33" r="4.5" fill="#475569" stroke="#f97316" stroke-width="1.8"/><rect x="8" y="5" width="24" height="15" rx="2.5" fill="#e2e8f0"/><line x1="8" y1="8.5" x2="32" y2="8.5" stroke="#1e293b" stroke-width="1.6"/><line x1="8" y1="11.5" x2="32" y2="11.5" stroke="#f97316" stroke-width="1.6"/><circle cx="20" cy="16" r="2.6" fill="#1e293b"/></svg>`
+            svg: `<svg viewBox="0 0 40 40" class="w-[86%] h-[86%]"><path fill="#64748b" d="M17.5 19h5l1.5 13h-8z"/><circle cx="20" cy="33" r="4.5" fill="#475569" stroke="#f97316" stroke-width="1.8"/><rect x="8" y="5" width="24" height="15" rx="2.5" fill="#e2e8f0"/><line x1="8" y1="8.5" x2="32" y2="8.5" stroke="#1e293b" stroke-width="1.6"/><line x1="8" y1="11.5" x2="32" y2="11.5" stroke="#f97316" stroke-width="1.6"/><circle cx="20" cy="16" r="2.6" fill="#1e293b"/></svg>`
         },
         {
             id: 2, key: 'spark', name: 'Çift Tırnak Buji', accent: '#22d3ee',
-            svg: `<svg viewBox="0 0 40 40" class="w-4/5 h-4/5"><g transform="rotate(35 20 20)"><rect x="18" y="2" width="4" height="4" rx="1" fill="#cbd5e1"/><rect x="15.5" y="6" width="9" height="12" rx="2" fill="#f8fafc"/><line x1="15.5" y1="10" x2="24.5" y2="10" stroke="#38bdf8" stroke-width="1.5"/><rect x="14" y="18" width="12" height="6" rx="1" fill="#64748b"/><rect x="16.5" y="24" width="7" height="7" fill="#475569"/><path stroke="#cbd5e1" stroke-width="1.6" fill="none" d="M22 31v4h-3"/><circle cx="19.5" cy="33" r="2.4" fill="#22d3ee"/></g></svg>`
+            svg: `<svg viewBox="0 0 40 40" class="w-[86%] h-[86%]"><g transform="rotate(35 20 20)"><rect x="18" y="2" width="4" height="4" rx="1" fill="#cbd5e1"/><rect x="15.5" y="6" width="9" height="12" rx="2" fill="#f8fafc"/><line x1="15.5" y1="10" x2="24.5" y2="10" stroke="#38bdf8" stroke-width="1.5"/><rect x="14" y="18" width="12" height="6" rx="1" fill="#64748b"/><rect x="16.5" y="24" width="7" height="7" fill="#475569"/><path stroke="#cbd5e1" stroke-width="1.6" fill="none" d="M22 31v4h-3"/><circle cx="19.5" cy="33" r="2.4" fill="#22d3ee"/></g></svg>`
         },
         {
-            id: 3, key: 'brake', name: 'CNC Dişli', accent: '#ef4444',
-            svg: `<svg viewBox="0 0 40 40" class="w-4/5 h-4/5"><circle cx="20" cy="20" r="12" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-dasharray="4.5 3.3"/><circle cx="20" cy="20" r="10.5" fill="#334155" stroke="#ef4444" stroke-width="1.8"/><circle cx="20" cy="20" r="4.5" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5"/><circle cx="20" cy="12" r="1.2" fill="#ef4444"/><circle cx="20" cy="28" r="1.2" fill="#ef4444"/><circle cx="12" cy="20" r="1.2" fill="#ef4444"/><circle cx="28" cy="20" r="1.2" fill="#ef4444"/></svg>`
+            id: 3, key: 'brake', name: 'CNC Eksantrik Dişlisi', accent: '#ef4444',
+            svg: `<svg viewBox="0 0 40 40" class="w-[86%] h-[86%]"><circle cx="20" cy="20" r="12" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-dasharray="4.5 3.3"/><circle cx="20" cy="20" r="10.5" fill="#334155" stroke="#ef4444" stroke-width="1.8"/><circle cx="20" cy="20" r="4.5" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5"/><circle cx="20" cy="12" r="1.2" fill="#ef4444"/><circle cx="20" cy="28" r="1.2" fill="#ef4444"/><circle cx="12" cy="20" r="1.2" fill="#ef4444"/><circle cx="28" cy="20" r="1.2" fill="#ef4444"/></svg>`
         },
         {
-            id: 4, key: 'oil', name: '10W-60 Motor Yağı', accent: '#f59e0b',
-            svg: `<svg viewBox="0 0 40 40" class="w-4/5 h-4/5"><rect x="12" y="4" width="7" height="4" rx="1" fill="#ef4444"/><path fill="#f59e0b" d="M11 8h13l6 7v18a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z"/><rect x="22" y="12" width="4" height="7" rx="1.5" fill="#151921"/><rect x="11" y="18" width="14" height="13" rx="2" fill="#0f172a"/><path fill="#facc15" d="M18 20.5c0 0-3.5 4-3.5 6.2a3.5 3.5 0 0 0 7 0c0-2.2-3.5-6.2-3.5-6.2z"/></svg>`
+            id: 4, key: 'oil', name: 'Yakıt Enjektörü', accent: '#f59e0b',
+            svg: `<svg viewBox="0 0 40 40" class="w-[86%] h-[86%]"><g transform="rotate(28 20 20)"><rect x="17" y="3" width="6" height="5" rx="1.5" fill="#94a3b8"/><rect x="14" y="8" width="12" height="9" rx="2" fill="#f59e0b" stroke="#fef3c7" stroke-width="1"/><path fill="#cbd5e1" d="M16 17h8l-1.5 11h-5z"/><rect x="18.2" y="28" width="3.6" height="6" rx="1" fill="#38bdf8"/><circle cx="20" cy="36.5" r="1.6" fill="#38bdf8"/></g></svg>`
         },
         {
-            id: 5, key: 'coilover', name: 'İndüksiyon Bobini', accent: '#10b981',
-            svg: `<svg viewBox="0 0 40 40" class="w-4/5 h-4/5"><g transform="rotate(-25 20 20)"><rect x="13" y="4" width="14" height="8" rx="2" fill="#10b981" stroke="#a7f3d0" stroke-width="1"/><rect x="16" y="12" width="8" height="16" fill="#334155"/><path stroke="#fbbf24" stroke-width="2" stroke-linecap="round" d="M14 15h12M14 19h12M14 23h12"/><rect x="17" y="28" width="6" height="7" rx="1" fill="#94a3b8"/></g></svg>`
+            id: 5, key: 'coilover', name: 'Supap Yayı', accent: '#10b981',
+            svg: `<svg viewBox="0 0 40 40" class="w-[86%] h-[86%]"><g transform="rotate(-22 20 20)"><rect x="13" y="4" width="14" height="5" rx="2" fill="#10b981" stroke="#a7f3d0" stroke-width="1"/><rect x="16.5" y="9" width="7" height="21" fill="#334155"/><path stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" d="M13 13l14 3M13 18l14 3M13 23l14 3M13 28l14 2"/><rect x="14" y="31" width="12" height="4.5" rx="1.5" fill="#94a3b8"/></g></svg>`
         }
     ];
 
@@ -1562,16 +1562,16 @@
     const cellLeftPct = c => `${(c / GRID_COLS) * 100}%`;
     const isTileMovable = t => t && (!t.obstacle || (t.obstacle.type !== 'bolt' && t.obstacle.type !== 'steel'));
 
-    /* Tahtayı orta sahnedeki boşluğun %76'sına orantılı sığdırır */
+    /* Tahtayı orta sahnedeki boşluğun %89'una orantılı sığdırır (daha ferah kutucuklar + zarif boşluk) */
     function fitBoardToViewport() {
         const stage = document.getElementById('board-stage');
         if (!stage || !boardWrapper) return;
         const rect = stage.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
 
-        const availW = (rect.width - 28) * 0.76;
-        const availH = (rect.height - 24) * 0.76;
-        const cellSize = Math.max(26, Math.floor(Math.min(availW / GRID_COLS, availH / GRID_ROWS)));
+        const availW = (rect.width - 20) * 0.89;
+        const availH = (rect.height - 16) * 0.89;
+        const cellSize = Math.max(30, Math.floor(Math.min(availW / GRID_COLS, availH / GRID_ROWS)));
 
         const gridW = cellSize * GRID_COLS;
         const gridH = cellSize * GRID_ROWS;
@@ -2521,14 +2521,14 @@
             const done = m.current >= m.target;
             const rem = Math.max(0, m.target - m.current);
             const card = document.createElement('div');
-            card.className = `flex items-center gap-1.5 px-2 py-0.5 rounded-lg border shrink-0 ${
-                done ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300' : 'bg-slate-900 border-slate-700/80 text-white'
+            card.className = `flex items-center gap-2 px-2.5 py-1 rounded-xl border shrink-0 ${
+                done ? 'bg-emerald-950/75 border-emerald-500/60 text-emerald-300' : 'bg-slate-900/95 border-slate-700/90 text-white'
             }`;
             const ico = m.type === 'part'
-                ? `<div class="w-5 h-5 shrink-0">${MOTOR_PARTS[m.partId].svg}</div>`
-                : `<span class="text-xs leading-none">${meta[m.type].icon}</span>`;
+                ? `<div class="w-6 h-6 sm:w-7 sm:h-7 shrink-0">${MOTOR_PARTS[m.partId].svg}</div>`
+                : `<span class="text-sm sm:text-base leading-none">${meta[m.type].icon}</span>`;
             const lbl = m.type === 'part' ? MOTOR_PARTS[m.partId].name.split(' ').pop() : meta[m.type].name;
-            card.innerHTML = `${ico}<span class="text-[10px] text-slate-300 hidden sm:inline">${lbl}</span><span class="text-[11px] font-display font-bold">${done ? '✓' : '×' + rem}</span>`;
+            card.innerHTML = `${ico}<span class="text-[11px] font-semibold text-slate-300 hidden sm:inline">${lbl}</span><span class="text-xs sm:text-sm font-display font-bold">${done ? '✓' : '×' + rem}</span>`;
             list.appendChild(card);
         });
     }
@@ -2539,11 +2539,11 @@
         const movesBox = movesEl.parentElement;
         movesEl.textContent = movesLeft;
         if (movesLeft <= 5) {
-            movesEl.className = 'text-xs sm:text-sm font-display font-bold text-rose-400 animate-pulse leading-tight';
-            if (movesBox) movesBox.className = 'bg-rose-950/80 border border-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.65)] rounded-lg px-2 py-0.5 text-center transition-all';
+            movesEl.className = 'text-sm sm:text-base font-display font-bold text-rose-400 animate-pulse leading-tight';
+            if (movesBox) movesBox.className = 'bg-rose-950/85 border border-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.65)] rounded-xl px-2.5 py-1 text-center min-w-[54px] transition-all';
         } else {
-            movesEl.className = 'text-xs sm:text-sm font-display font-bold text-white leading-tight';
-            if (movesBox) movesBox.className = 'bg-slate-900/90 border border-emerald-500/30 rounded-lg px-2 py-0.5 text-center transition-all';
+            movesEl.className = 'text-sm sm:text-base font-display font-bold text-white leading-tight';
+            if (movesBox) movesBox.className = 'bg-slate-900/95 border border-emerald-500/40 rounded-xl px-2.5 py-1 text-center min-w-[54px] transition-all';
         }
     }
 
