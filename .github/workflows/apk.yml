@@ -2,6 +2,7 @@ name: APK Olustur
 
 on:
   push:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -22,19 +23,24 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Android SDK Kur
-        uses: android-actions/setup-android@v3
+      - name: Android Lisanslarini Onayla
+        run: |
+          mkdir -p "$ANDROID_HOME/licenses"
+          echo -e "\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$ANDROID_HOME/licenses/android-sdk-license"
+          echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
 
-      - name: Android APK Derle
+      - name: Android Projesi Olustur ve APK Derle
         run: |
           mkdir -p www
           cp index.html www/index.html
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "Turbo Garaj" "com.turbogaraj.oyun" --web-dir=www
+          npx cap init "Turbo Garaj" "com.turbogaraj.app" --web-dir www
           npx cap add android
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: APK Dosyasini Hazirla
         uses: actions/upload-artifact@v4
